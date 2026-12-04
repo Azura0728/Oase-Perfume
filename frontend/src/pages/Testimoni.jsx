@@ -15,23 +15,37 @@ function Testimoni() {
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/api/testimonials`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Gagal memuat testimoni");
+        return res.json();
+      })
       .then((data) => {
-        setTestimonials(data);
+        setTestimonials(Array.isArray(data) ? data : []);
         setStatus("success");
       })
       .catch(() => setStatus("error"));
   }, []);
 
-  const products = useMemo(
-    () => ["Semua", ...new Set(testimonials.map((t) => t.product))],
-    [testimonials]
-  );
+  useEffect(() => {
+    if (!lightboxImage) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setLightboxImage(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [lightboxImage]);
+
+  const products = useMemo(() => {
+    const unique = new Set(
+      testimonials.map((t) => (typeof t.product === "string" ? t.product.trim() : "")).filter(Boolean)
+    );
+    return ["Semua", ...unique];
+  }, [testimonials]);
 
   const visible =
     filterProduct === "Semua"
       ? testimonials
-      : testimonials.filter((t) => t.product === filterProduct);
+      : testimonials.filter((t) => (t.product || "").trim() === filterProduct);
 
   return (
     <>
@@ -52,6 +66,7 @@ function Testimoni() {
               {products.map((p) => (
                 <button
                   key={p}
+                  type="button"
                   className={`rounded-full border px-[18px] py-2 text-[13px] ${
                     filterProduct === p
                       ? "border-primary bg-primary text-white"
@@ -68,21 +83,26 @@ function Testimoni() {
           {status === "loading" && <p className="text-sm text-muted">Memuat testimoni...</p>}
           {status === "error" && <p className="text-sm text-muted">Testimoni belum bisa dimuat.</p>}
 
-          {status === "success" && (
+          {status === "success" && visible.length === 0 && (
+            <p className="text-sm text-muted">Belum ada testimoni untuk ditampilkan.</p>
+          )}
+
+          {status === "success" && visible.length > 0 && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {visible.map((t) => {
                 const docUrl = resolveImageUrl(t.documentationPhoto);
+                const stars = Math.max(1, Math.min(5, Number(t.rating) || 5));
                 return (
                   <div key={t.id} className="rounded-lg border border-line bg-[#fffdf8] p-[18px]">
                     <div className="mb-3 flex items-center gap-2.5">
                       <TestimonialAvatar name={t.name} photo={t.photo} />
                       <div>
                         <p className="text-sm font-semibold text-ink">{t.name}</p>
-                        <p className="mt-0.5 text-[13px] text-gold">{"★".repeat(t.rating)}</p>
+                        <p className="mt-0.5 text-[13px] text-gold">{"★".repeat(stars)}</p>
                       </div>
                     </div>
                     <p className="mb-2.5 text-sm text-ink">"{t.review}"</p>
-                    <p className="text-xs text-muted">{t.product}</p>
+                    {t.product && <p className="text-xs text-muted">{t.product}</p>}
 
                     {docUrl && (
                       <button
@@ -117,6 +137,7 @@ function Testimoni() {
             src={lightboxImage}
             alt="Dokumentasi testimoni"
             className="max-h-[90vh] max-w-full rounded-lg"
+            onClick={(e) => e.stopPropagation()}
           />
           <button
             type="button"

@@ -6,7 +6,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
 function BestSellerSection() {
   const [products, setProducts] = useState([]);
-  const [status, setStatus] = useState("loading"); // loading | success | error
+  const [status, setStatus] = useState("loading");
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/api/products?bestseller=true`)
@@ -15,7 +15,7 @@ function BestSellerSection() {
         return res.json();
       })
       .then((data) => {
-        setProducts(data);
+        setProducts(Array.isArray(data) ? data : []);
         setStatus("success");
       })
       .catch(() => setStatus("error"));
@@ -35,7 +35,11 @@ function BestSellerSection() {
         <p className="text-sm text-muted">Produk belum bisa dimuat. Coba lagi sebentar lagi.</p>
       )}
 
-      {status === "success" && (
+      {status === "success" && products.length === 0 && (
+        <p className="text-sm text-muted">Belum ada produk Best Seller yang ditandai.</p>
+      )}
+
+      {status === "success" && products.length > 0 && (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />

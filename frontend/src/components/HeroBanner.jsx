@@ -13,14 +13,13 @@ function HeroBanner() {
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentBgIndex((prevIndex) => (prevIndex + 1) % BACKGROUNDS.length);
-    }, 5000); // Ganti gambar setiap 5 detik
+    }, 5000);
 
     return () => clearInterval(timer);
   }, []);
 
   return (
     <section className="relative flex min-h-0 items-center overflow-hidden bg-dark py-12 md:min-h-[440px] md:py-16 lg:min-h-[480px] lg:py-20 xl:min-h-[520px] xl:py-24">
-      {/* Background Slideshow */}
       <div className="absolute inset-0 z-[1]">
         {BACKGROUNDS.map((bg, index) => (
           <div
@@ -31,7 +30,6 @@ function HeroBanner() {
             style={{ backgroundImage: `url(${bg})` }}
           />
         ))}
-        {/* Overlay semi-transparan untuk readability */}
         <div className="absolute inset-0 z-[2] bg-gradient-to-br from-black/70 to-black/45" />
       </div>
 
@@ -61,13 +59,13 @@ function HeroBanner() {
         </div>
       </div>
 
-      {/* Titik Indikator Slideshow */}
       <div className="absolute bottom-7 left-1/2 z-[4] flex -translate-x-1/2 gap-3">
         {BACKGROUNDS.map((_, index) => (
           <button
             key={index}
+            type="button"
             className={`h-2.5 w-2.5 rounded-full border-[1.5px] border-white/50 p-0 transition-all hover:border-white ${
-              index === currentBgIndex ? "scale-125 bg-white border-white" : "bg-transparent"
+              index === currentBgIndex ? "scale-125 border-white bg-white" : "bg-transparent"
             }`}
             onClick={() => setCurrentBgIndex(index)}
             aria-label={`Slide ke-${index + 1}`}

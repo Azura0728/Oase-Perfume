@@ -26,7 +26,7 @@ function Header() {
       setHidden(currentScrollY > lastScrollY && currentScrollY > 100);
       lastScrollY = currentScrollY;
     };
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -43,29 +43,32 @@ function Header() {
     navigate(`/katalog?cari=${encodeURIComponent(trimmed)}`);
     setQuery("");
     setSearchOpen(false);
+    setMenuOpen(false);
   }
 
   return (
     <header
-      className={`sticky top-0 z-50 bg-dark border-b border-neutral-800 transition-transform duration-300 ${hidden ? "-translate-y-full" : "translate-y-0"
-        }`}
+      className={`sticky top-0 z-50 border-b border-neutral-800 bg-dark transition-transform duration-300 ${
+        hidden ? "-translate-y-full" : "translate-y-0"
+      }`}
     >
       <div className="container flex items-center justify-between py-2.5">
-        <Link to="/" className="flex items-center gap-2">
+        <Link to="/" className="flex items-center gap-2" onClick={() => setMenuOpen(false)}>
           <img src="/images/logo.png" alt="Oase Perfume" className="h-10 w-auto sm:h-14" />
         </Link>
 
         <nav
-          className={`lg:flex lg:gap-7 ${menuOpen
-            ? "absolute left-0 right-0 top-full flex flex-col bg-dark border-b border-neutral-800"
-            : "hidden"
-            }`}
+          className={`lg:flex lg:gap-7 ${
+            menuOpen
+              ? "absolute left-0 right-0 top-full flex flex-col border-b border-neutral-800 bg-dark"
+              : "hidden"
+          }`}
         >
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               to={link.href}
-              className="text-sm text-[#f2e9dc] hover:text-accent lg:border-none lg:px-0 lg:py-0 border-t border-neutral-800 px-6 py-3.5"
+              className="border-t border-neutral-800 px-6 py-3.5 text-sm text-[#f2e9dc] hover:text-accent lg:border-none lg:px-0 lg:py-0"
               onClick={() => setMenuOpen(false)}
             >
               {link.label}
@@ -90,7 +93,12 @@ function Header() {
                   if (!query.trim()) setSearchOpen(false);
                 }}
               />
-              <button type="submit" className="text-lg text-white" aria-label="Cari">
+              <button
+                type="submit"
+                className="text-lg text-white"
+                aria-label="Cari"
+                onMouseDown={(e) => e.preventDefault()}
+              >
                 🔍
               </button>
               <button

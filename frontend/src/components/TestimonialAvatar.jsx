@@ -8,7 +8,7 @@ function TestimonialAvatar({ name, photo }) {
     return (
       <img
         src={photoUrl}
-        alt={name}
+        alt={name || "Pelanggan"}
         className="h-10 w-10 flex-shrink-0 rounded-full object-cover"
       />
     );

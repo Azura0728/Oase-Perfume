@@ -12,9 +12,12 @@ function FAQ() {
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/api/faqs`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Gagal memuat FAQ");
+        return res.json();
+      })
       .then((data) => {
-        setFaqs(data);
+        setFaqs(Array.isArray(data) ? data : []);
         setStatus("success");
       })
       .catch(() => setStatus("error"));
@@ -23,8 +26,9 @@ function FAQ() {
   const grouped = useMemo(() => {
     const map = {};
     faqs.forEach((f) => {
-      if (!map[f.category]) map[f.category] = [];
-      map[f.category].push(f);
+      const cat = (f.category || "Umum").trim() || "Umum";
+      if (!map[cat]) map[cat] = [];
+      map[cat].push(f);
     });
     return map;
   }, [faqs]);
@@ -46,6 +50,10 @@ function FAQ() {
           {status === "loading" && <p className="text-sm text-muted">Memuat FAQ...</p>}
           {status === "error" && <p className="text-sm text-muted">FAQ belum bisa dimuat.</p>}
 
+          {status === "success" && faqs.length === 0 && (
+            <p className="text-sm text-muted">Belum ada FAQ tersedia saat ini.</p>
+          )}
+
           {status === "success" &&
             Object.entries(grouped).map(([category, items]) => (
               <div key={category} className="mb-8">
@@ -53,6 +61,7 @@ function FAQ() {
                 {items.map((item) => (
                   <div key={item.id} className="border-b border-line">
                     <button
+                      type="button"
                       className="flex w-full items-center justify-between py-4 text-left font-body text-[15px] text-ink"
                       onClick={() => setOpenId(openId === item.id ? null : item.id)}
                     >
