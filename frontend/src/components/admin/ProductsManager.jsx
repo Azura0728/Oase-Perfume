@@ -15,12 +15,13 @@ const EMPTY_FORM = {
   notesTop: "",
   notesMiddle: "",
   notesBase: "",
+  shopeeUrl: "",
   bestseller: false,
   image: "",
 };
 
 function toCommaList(text) {
-  return text
+  return String(text || "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
@@ -31,7 +32,15 @@ function formatPrice(price) {
     style: "currency",
     currency: "IDR",
     minimumFractionDigits: 0,
-  }).format(price);
+  }).format(Number(price) || 0);
+}
+
+function cleanEditableCharacter(character) {
+  const trimmed = (character || "").trim();
+  if (trimmed.toLowerCase().includes("perlu dilengkapi")) {
+    return "";
+  }
+  return trimmed;
 }
 
 function ProductsManager() {
@@ -48,9 +57,12 @@ function ProductsManager() {
   function loadProducts() {
     setStatus("loading");
     fetch(`${API_BASE_URL}/api/products`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("failed");
+        return res.json();
+      })
       .then((data) => {
-        setProducts(data);
+        setProducts(Array.isArray(data) ? data : []);
         setStatus("success");
       })
       .catch(() => setStatus("error"));
@@ -68,16 +80,19 @@ function ProductsManager() {
   }
 
   function openEditForm(product) {
+    const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+    const notes = product.notes || {};
     setForm({
-      name: product.name,
-      category: product.category,
-      character: product.character,
-      price: product.price,
-      sizes: product.sizes.join(", "),
-      notesTop: product.notes.top.join(", "),
-      notesMiddle: product.notes.middle.join(", "),
-      notesBase: product.notes.base.join(", "),
-      bestseller: product.bestseller,
+      name: product.name || "",
+      category: product.category || "Fresh",
+      character: cleanEditableCharacter(product.character),
+      price: product.price ?? "",
+      sizes: sizes.length > 0 ? sizes.join(", ") : "30ml, 50ml",
+      notesTop: Array.isArray(notes.top) ? notes.top.join(", ") : "",
+      notesMiddle: Array.isArray(notes.middle) ? notes.middle.join(", ") : "",
+      notesBase: Array.isArray(notes.base) ? notes.base.join(", ") : "",
+      shopeeUrl: product.shopeeUrl || "",
+      bestseller: Boolean(product.bestseller),
       image: product.image || "",
     });
     setEditingId(product.id);
@@ -103,15 +118,17 @@ function ProductsManager() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (uploading) return;
     setSaving(true);
     setError("");
 
     const payload = {
-      name: form.name,
+      name: form.name.trim(),
       category: form.category,
-      character: form.character,
+      character: form.character.trim(),
       price: Number(form.price),
       sizes: toCommaList(form.sizes),
+      shopeeUrl: form.shopeeUrl.trim(),
       bestseller: form.bestseller,
       image: form.image,
       notes: {
@@ -307,6 +324,7 @@ function ProductsManager() {
                 Harga (Rp)
                 <input
                   type="number"
+                  min="0"
                   className="field-input"
                   value={form.price}
                   onChange={(e) => setForm({ ...form, price: e.target.value })}
@@ -332,6 +350,17 @@ function ProductsManager() {
                 value={form.sizes}
                 onChange={(e) => setForm({ ...form, sizes: e.target.value })}
                 placeholder="30ml, 50ml"
+              />
+            </label>
+
+            <label className="field-label">
+              Link Shopee Produk (opsional)
+              <input
+                type="url"
+                className="field-input"
+                value={form.shopeeUrl}
+                onChange={(e) => setForm({ ...form, shopeeUrl: e.target.value })}
+                placeholder="https://shopee.co.id/... (kosongkan jika pakai link toko)"
               />
             </label>
 
@@ -385,7 +414,11 @@ function ProductsManager() {
               >
                 Batal
               </button>
-              <button type="submit" className="btn btn-primary" disabled={saving}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={saving || uploading}
+              >
                 {saving ? "Menyimpan..." : "Simpan"}
               </button>
             </div>

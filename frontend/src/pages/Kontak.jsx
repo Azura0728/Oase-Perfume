@@ -2,9 +2,13 @@ import Header from "../components/Header.jsx";
 import Footer from "../components/Footer.jsx";
 import WhatsAppFloatButton from "../components/WhatsAppFloatButton.jsx";
 
-// Alamat toko yang akan dipakai untuk embed Google Maps
 const STORE_ADDRESS =
   "Jl. Ciganitri Tengah No.11b, Cipagalo, Kec. Bojongsoang, Kabupaten Bandung, Jawa Barat 40287";
+
+const STORE_MAPS_URL = "https://maps.app.goo.gl/7qeoPw8fJbEzRMPb8";
+
+const MAP_EMBED_URL =
+  "https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d3960.315132597917!2d107.6419902460632!3d-6.97209868118998!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e68e732b0a7b10d%3A0x28dca7a7ede5c3c7!2sOASE%20PARFUM!5e0!3m2!1sid!2sid!4v1796366216703!5m2!1sid!2sid";
 
 function Kontak() {
   return (
@@ -26,7 +30,7 @@ function Kontak() {
                 href="https://wa.me/628995311081"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[15px] text-ink"
+                className="text-[15px] text-ink transition-colors hover:text-primary"
               >
                 +62 899-5311-081
               </a>
@@ -37,14 +41,17 @@ function Kontak() {
                 href="https://www.instagram.com/oase_parfume?utm_source=qr&igsh=dmcybW1ocXN6Ymhq"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[15px] text-ink"
+                className="text-[15px] text-ink transition-colors hover:text-primary"
               >
                 @oase_parfume
               </a>
             </div>
             <div>
               <p className="mb-1 text-xs uppercase tracking-wide text-muted">Email</p>
-              <a href="mailto:oaseparfum24@gmail.com" className="text-[15px] text-ink">
+              <a
+                href="mailto:oaseparfum24@gmail.com"
+                className="text-[15px] text-ink transition-colors hover:text-primary"
+              >
                 oaseparfum24@gmail.com
               </a>
             </div>
@@ -63,14 +70,14 @@ function Kontak() {
             <iframe
               className="min-h-[320px] w-full rounded-xl border border-line"
               title="Lokasi Toko Oase Perfume"
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3960.5!2d107.6378!3d-6.9717!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zNsKwNTgnMTguMSJTIDEwN8KwMzgnMTYuMSJF!5e0!3m2!1sid!2sid!4v1690000000000!5m2!1sid!2sid"
+              src={MAP_EMBED_URL}
               loading="lazy"
               allowFullScreen
               referrerPolicy="no-referrer-when-downgrade"
               style={{ border: 0 }}
             />
             <a
-              href="https://maps.app.goo.gl/7qeoPw8fJbEzRMPb8"
+              href={STORE_MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-outline self-start"

@@ -57,6 +57,7 @@ export default async function handler(req, res) {
       },
       price: Number(body.price),
       sizes: body.sizes?.length ? body.sizes : ["30ml", "50ml"],
+      shopeeUrl: typeof body.shopeeUrl === "string" ? body.shopeeUrl.trim() : "",
       image: body.image || "/images/products/placeholder.jpg",
       bestseller: !!body.bestseller,
     };

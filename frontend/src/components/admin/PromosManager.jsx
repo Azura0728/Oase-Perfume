@@ -25,7 +25,7 @@ function PromosManager() {
     setStatus("loading");
     adminFetch("/api/promos/all", token)
       .then((data) => {
-        setPromos(data);
+        setPromos(Array.isArray(data) ? data : []);
         setStatus("success");
       })
       .catch((err) => {
@@ -48,12 +48,12 @@ function PromosManager() {
 
   function openEditForm(promo) {
     setForm({
-      title: promo.title,
-      description: promo.description,
-      code: promo.code,
+      title: promo.title || "",
+      description: promo.description || "",
+      code: (promo.code || "").toUpperCase(),
       validUntil: promo.validUntil ? promo.validUntil.slice(0, 10) : "",
-      terms: (promo.terms || []).join("\n"),
-      active: promo.active,
+      terms: Array.isArray(promo.terms) ? promo.terms.join("\n") : "",
+      active: Boolean(promo.active),
     });
     setEditingId(promo.id);
     setFormOpen(true);
@@ -62,13 +62,23 @@ function PromosManager() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (saving) return;
+
+    const cleanTitle = form.title.trim();
+    const cleanCode = form.code.trim().toUpperCase();
+
+    if (!cleanTitle || !cleanCode) {
+      setError("Judul promo dan kode promo wajib diisi.");
+      return;
+    }
+
     setSaving(true);
     setError("");
 
     const payload = {
-      title: form.title,
-      description: form.description,
-      code: form.code,
+      title: cleanTitle,
+      description: form.description.trim(),
+      code: cleanCode,
       validUntil: form.validUntil || null,
       terms: form.terms
         .split("\n")
@@ -146,7 +156,7 @@ function PromosManager() {
               {promos.map((p) => (
                 <tr key={p.id}>
                   <td className="border-b border-line px-4 py-3 text-sm">{p.title}</td>
-                  <td className="border-b border-line px-4 py-3 text-sm">{p.code}</td>
+                  <td className="border-b border-line px-4 py-3 text-sm font-medium">{p.code}</td>
                   <td className="border-b border-line px-4 py-3 text-sm">
                     {p.validUntil || "-"}
                   </td>
@@ -210,9 +220,12 @@ function PromosManager() {
               <label className="field-label">
                 Kode Promo
                 <input
-                  className="field-input"
+                  className="field-input uppercase"
                   value={form.code}
-                  onChange={(e) => setForm({ ...form, code: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, code: e.target.value.toUpperCase() })
+                  }
+                  placeholder="OASE15"
                   required
                 />
               </label>

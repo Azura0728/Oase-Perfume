@@ -214,5 +214,24 @@
     ],
     "image": "/images/products/placeholder.jpg",
     "bestseller": false
+  },
+  {
+    "id": "test22",
+    "name": "Test22",
+    "category": "Fresh",
+    "character": "",
+    "notes": {
+      "top": [],
+      "middle": [],
+      "base": []
+    },
+    "price": 80000,
+    "sizes": [
+      "30ml",
+      "50ml",
+      "80ml"
+    ],
+    "image": "/uploads/products/1796371377210-445842782.jpeg",
+    "bestseller": false
   }
 ]

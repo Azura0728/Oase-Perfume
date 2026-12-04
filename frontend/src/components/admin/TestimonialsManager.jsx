@@ -16,6 +16,7 @@ const EMPTY_FORM = {
 function TestimonialsManager() {
   const { token, logout } = useAuth();
   const [testimonials, setTestimonials] = useState([]);
+  const [productNames, setProductNames] = useState([]);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [formOpen, setFormOpen] = useState(false);
@@ -30,7 +31,7 @@ function TestimonialsManager() {
     fetch(`${API_BASE_URL}/api/testimonials`)
       .then((res) => res.json())
       .then((data) => {
-        setTestimonials(data);
+        setTestimonials(Array.isArray(data) ? data : []);
         setStatus("success");
       })
       .catch(() => setStatus("error"));
@@ -38,6 +39,14 @@ function TestimonialsManager() {
 
   useEffect(() => {
     loadTestimonials();
+    fetch(`${API_BASE_URL}/api/products`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setProductNames(data.map((p) => p.name).filter(Boolean));
+        }
+      })
+      .catch(() => {});
   }, []);
 
   function openAddForm() {
@@ -49,10 +58,10 @@ function TestimonialsManager() {
 
   function openEditForm(t) {
     setForm({
-      name: t.name,
-      product: t.product,
-      rating: t.rating,
-      review: t.review,
+      name: t.name || "",
+      product: t.product || "",
+      rating: t.rating ?? 5,
+      review: t.review || "",
       photo: t.photo || "",
       documentationPhoto: t.documentationPhoto || "",
     });
@@ -95,14 +104,15 @@ function TestimonialsManager() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (saving || uploadingPhoto || uploadingDoc) return;
     setSaving(true);
     setError("");
 
     const payload = {
-      name: form.name,
-      product: form.product,
+      name: form.name.trim(),
+      product: form.product.trim(),
       rating: Number(form.rating),
-      review: form.review,
+      review: form.review.trim(),
       photo: form.photo || null,
       documentationPhoto: form.documentationPhoto || null,
     };
@@ -139,6 +149,8 @@ function TestimonialsManager() {
       alert(err.message);
     }
   }
+
+  const isBusy = saving || uploadingPhoto || uploadingDoc;
 
   return (
     <div>
@@ -326,11 +338,17 @@ function TestimonialsManager() {
               <label className="field-label">
                 Nama Produk
                 <input
+                  list="oase-product-options"
                   className="field-input"
                   value={form.product}
                   onChange={(e) => setForm({ ...form, product: e.target.value })}
-                  placeholder="Oase Kayu Senja"
+                  placeholder="Pilih atau ketik nama produk"
                 />
+                <datalist id="oase-product-options">
+                  {productNames.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
               </label>
               <label className="field-label">
                 Rating (1-5)
@@ -366,7 +384,7 @@ function TestimonialsManager() {
               >
                 Batal
               </button>
-              <button type="submit" className="btn btn-primary" disabled={saving}>
+              <button type="submit" className="btn btn-primary" disabled={isBusy}>
                 {saving ? "Menyimpan..." : "Simpan"}
               </button>
             </div>

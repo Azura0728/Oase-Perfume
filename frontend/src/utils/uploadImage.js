@@ -1,13 +1,14 @@
 import { API_BASE_URL } from "./adminApi.js";
 
-const MAX_DIMENSION = 1600; // px - lebih dari cukup untuk tampilan web
+const MAX_DIMENSION = 1600;
 const JPEG_QUALITY = 0.82;
+const ALLOWED_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
 
-// Foto dari galeri HP sering berukuran besar (3-10MB), padahal Vercel punya
-// batas keras 4.5MB per request (base64 bikin ukuran ~33% lebih besar dari
-// file asli, jadi limitnya lebih ketat dari kelihatannya). Supaya upload
-// TIDAK PERNAH gagal karena ukuran, foto dikecilkan dulu di browser sebelum
-// dikirim - resolusi maksimal 1600px & dikompres jadi JPEG.
 function resizeImage(file) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -31,14 +32,18 @@ function resizeImage(file) {
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, width, height);
+      if (!ctx) {
+        reject(new Error("Browser tidak mendukung pemrosesan gambar."));
+        return;
+      }
 
+      ctx.drawImage(img, 0, 0, width, height);
       resolve(canvas.toDataURL("image/jpeg", JPEG_QUALITY));
     };
 
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      reject(new Error("Gagal membaca file foto. Pastikan formatnya JPG/PNG/WEBP."));
+      reject(new Error("Gagal membaca file foto. Pastikan formatnya JPG, PNG, WEBP, atau GIF."));
     };
 
     img.src = objectUrl;
@@ -47,15 +52,14 @@ function resizeImage(file) {
 
 // type harus "products" atau "testimonials"
 export async function uploadImage(file, type, token) {
-  if (!file.type.startsWith("image/")) {
+  if (!file || !ALLOWED_MIME_TYPES.has(file.type)) {
     throw new Error("File harus berupa foto (JPG, PNG, WEBP, atau GIF).");
   }
 
   const base64 = await resizeImage(file);
+  const rawBase64 = base64.split(",")[1] || "";
+  const approxBytes = Math.floor((rawBase64.length * 3) / 4);
 
-  // Cek ukuran SETELAH dikecilkan (harusnya nyaris tidak pernah kena, tapi
-  // tetap dijaga untuk foto dengan detail sangat tinggi).
-  const approxBytes = base64.length * 0.75;
   if (approxBytes > 4 * 1024 * 1024) {
     throw new Error("Foto masih terlalu besar setelah dikompres. Coba pakai foto lain.");
   }
@@ -73,11 +77,14 @@ export async function uploadImage(file, type, token) {
     throw new Error("Sesi login sudah berakhir. Silakan login ulang.");
   }
 
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || "Upload foto gagal.");
+    throw new Error(data.message || "Upload foto gagal.");
   }
 
-  const data = await res.json();
+  if (!data.url || typeof data.url !== "string") {
+    throw new Error("Respons server tidak menyertakan URL foto.");
+  }
+
   return data.url;
 }

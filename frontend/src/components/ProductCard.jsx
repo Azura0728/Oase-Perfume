@@ -9,6 +9,14 @@ function formatPrice(price) {
   }).format(price);
 }
 
+function getDisplayCharacter(character) {
+  const trimmed = (character || "").trim();
+  if (!trimmed || trimmed.toLowerCase().includes("perlu dilengkapi")) {
+    return "Aroma pilihan Oase Perfume";
+  }
+  return trimmed;
+}
+
 function ProductCard({ product }) {
   const waMessage = encodeURIComponent(
     `Halo Oase Perfume, saya tertarik dengan produk "${product.name}". Bisa dibantu info lebih lanjut?`
@@ -36,7 +44,9 @@ function ProductCard({ product }) {
         <Link to={`/produk/${product.id}`}>
           <h3 className="mt-1 text-[17px] text-ink">{product.name}</h3>
         </Link>
-        <p className="min-h-[36px] text-[13px] text-muted">{product.character}</p>
+        <p className="min-h-[36px] text-[13px] text-muted">
+          {getDisplayCharacter(product.character)}
+        </p>
         <p className="mb-2 mt-1 text-base font-semibold text-primary">
           {formatPrice(product.price)}
         </p>

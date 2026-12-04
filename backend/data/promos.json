@@ -24,5 +24,14 @@
       "Estimasi pengiriman 1-2 hari kerja"
     ],
     "active": true
+  },
+  {
+    "id": "promo-1796370734964",
+    "title": "Spesial Akhir Tahun",
+    "description": "Promo Spesial buat kamu menjelang akhir tahun.",
+    "code": "TAHUNBARUWANGIBARU",
+    "validUntil": "2026-12-31",
+    "terms": [],
+    "active": true
   }
 ]

@@ -8,13 +8,29 @@ import TestimonialAvatar from "../components/TestimonialAvatar.jsx";
 import { resolveImageUrl } from "../utils/resolveImageUrl.js";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+const DEFAULT_SHOPEE_URL = "https://id.shp.ee/mwtTcNHt";
 
 function formatPrice(price) {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
     minimumFractionDigits: 0,
-  }).format(price);
+  }).format(Number(price) || 0);
+}
+
+function getDisplayCharacter(character) {
+  const trimmed = (character || "").trim();
+  if (!trimmed || trimmed.toLowerCase().includes("perlu dilengkapi")) {
+    return "Karakter aroma sedang disiapkan oleh tim Oase Perfume.";
+  }
+  return trimmed;
+}
+
+function formatNotesList(notesPart) {
+  if (!Array.isArray(notesPart) || notesPart.length === 0) {
+    return "Segera diupdate";
+  }
+  return notesPart.join(", ");
 }
 
 function ProductDetail() {
@@ -26,26 +42,50 @@ function ProductDetail() {
   const [status, setStatus] = useState("loading");
 
   useEffect(() => {
+    let isMounted = true;
     setStatus("loading");
+
     fetch(`${API_BASE_URL}/api/products/${id}`)
       .then((res) => {
         if (!res.ok) throw new Error("not found");
         return res.json();
       })
       .then((data) => {
+        if (!isMounted) return;
+        const sizes = Array.isArray(data.sizes) ? data.sizes : [];
         setProduct(data);
-        setSelectedSize(data.sizes?.[0] || null);
+        setSelectedSize(sizes[0] || null);
         setStatus("success");
 
-        fetch(`${API_BASE_URL}/api/products?category=${data.category}`)
-          .then((res) => res.json())
-          .then((all) => setRelated(all.filter((p) => p.id !== data.id).slice(0, 4)));
+        if (data.category) {
+          fetch(`${API_BASE_URL}/api/products?category=${encodeURIComponent(data.category)}`)
+            .then((res) => (res.ok ? res.json() : []))
+            .then((all) => {
+              if (!isMounted || !Array.isArray(all)) return;
+              setRelated(all.filter((p) => p.id !== data.id).slice(0, 4));
+            })
+            .catch(() => {
+              if (isMounted) setRelated([]);
+            });
+        }
 
         fetch(`${API_BASE_URL}/api/testimonials`)
-          .then((res) => res.json())
-          .then((all) => setReviews(all.filter((t) => t.product === data.name)));
+          .then((res) => (res.ok ? res.json() : []))
+          .then((all) => {
+            if (!isMounted || !Array.isArray(all)) return;
+            setReviews(all.filter((t) => t.product === data.name));
+          })
+          .catch(() => {
+            if (isMounted) setReviews([]);
+          });
       })
-      .catch(() => setStatus("error"));
+      .catch(() => {
+        if (isMounted) setStatus("error");
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, [id]);
 
   if (status === "loading") {
@@ -73,11 +113,17 @@ function ProductDetail() {
     );
   }
 
+  const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+  const sizeText = selectedSize ? ` ukuran ${selectedSize}` : "";
   const waMessage = encodeURIComponent(
-    `Halo Oase Perfume, saya tertarik dengan produk "${product.name}" ukuran ${selectedSize}. Bisa dibantu info lebih lanjut?`
+    `Halo Oase Perfume, saya tertarik dengan produk "${product.name}"${sizeText}. Bisa dibantu info lebih lanjut?`
   );
   const waLink = `https://wa.me/628995311081?text=${waMessage}`;
-  const shopeeLink = "https://id.shp.ee/mwtTcNHt";
+  const shopeeLink =
+    typeof product.shopeeUrl === "string" && product.shopeeUrl.trim()
+      ? product.shopeeUrl.trim()
+      : DEFAULT_SHOPEE_URL;
+  const photoUrl = resolveImageUrl(product.image);
 
   return (
     <>
@@ -85,9 +131,9 @@ function ProductDetail() {
       <main>
         <section className="container grid grid-cols-1 gap-6 py-6 sm:gap-12 sm:py-10 lg:grid-cols-2">
           <div className="flex min-h-[280px] items-center justify-center overflow-hidden rounded-xl bg-sand text-[13px] text-muted sm:min-h-[420px]">
-            {resolveImageUrl(product.image) ? (
+            {photoUrl ? (
               <img
-                src={resolveImageUrl(product.image)}
+                src={photoUrl}
                 alt={product.name}
                 className="h-full min-h-[280px] w-full object-cover sm:min-h-[420px]"
               />
@@ -101,7 +147,9 @@ function ProductDetail() {
               {product.category}
             </span>
             <h1 className="mb-2 text-2xl text-ink sm:text-[32px]">{product.name}</h1>
-            <p className="mb-3 text-[15px] text-muted">{product.character}</p>
+            <p className="mb-3 text-[15px] text-muted">
+              {getDisplayCharacter(product.character)}
+            </p>
             <p className="mb-6 text-2xl font-semibold text-primary">
               {formatPrice(product.price)}
             </p>
@@ -113,38 +161,42 @@ function ProductDetail() {
               <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
                 <div>
                   <p className="mb-1 text-[13px] font-semibold text-ink">Top Notes</p>
-                  <p>{product.notes.top.join(", ")}</p>
+                  <p>{formatNotesList(product.notes?.top)}</p>
                 </div>
                 <div>
                   <p className="mb-1 text-[13px] font-semibold text-ink">Middle Notes</p>
-                  <p>{product.notes.middle.join(", ")}</p>
+                  <p>{formatNotesList(product.notes?.middle)}</p>
                 </div>
                 <div>
                   <p className="mb-1 text-[13px] font-semibold text-ink">Base Notes</p>
-                  <p>{product.notes.base.join(", ")}</p>
+                  <p>{formatNotesList(product.notes?.base)}</p>
                 </div>
               </div>
             </div>
 
-            <div className="mb-6">
-              <p className="mb-3 text-[13px] uppercase tracking-wide text-muted">
-                Pilih Ukuran
-              </p>
-              <div className="flex gap-2.5">
-                {product.sizes.map((size) => (
-                  <button
-                    key={size}
-                    className={`rounded-lg border-[1.5px] px-5 py-2 text-sm ${selectedSize === size
-                      ? "border-primary bg-primary text-white"
-                      : "border-line bg-[#fffdf8] text-ink"
+            {sizes.length > 0 && (
+              <div className="mb-6">
+                <p className="mb-3 text-[13px] uppercase tracking-wide text-muted">
+                  Pilih Ukuran
+                </p>
+                <div className="flex gap-2.5">
+                  {sizes.map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      className={`rounded-lg border-[1.5px] px-5 py-2 text-sm ${
+                        selectedSize === size
+                          ? "border-primary bg-primary text-white"
+                          : "border-line bg-[#fffdf8] text-ink"
                       }`}
-                    onClick={() => setSelectedSize(size)}
-                  >
-                    {size}
-                  </button>
-                ))}
+                      onClick={() => setSelectedSize(size)}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="flex flex-col gap-3 sm:flex-row">
               <a

@@ -2,6 +2,15 @@ import { put } from "@vercel/blob";
 import { requireAuth } from "../_lib/auth.js";
 import { applyCors } from "../_lib/cors.js";
 
+const ALLOWED_TYPES = new Set(["products", "testimonials"]);
+const MIME_TO_EXT = {
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
 export default async function handler(req, res) {
   if (applyCors(req, res)) return;
 
@@ -14,28 +23,31 @@ export default async function handler(req, res) {
   if (!admin) return;
 
   const { type } = req.query;
-  if (type !== "products" && type !== "testimonials") {
+  if (!ALLOWED_TYPES.has(type)) {
     return res.status(400).json({ message: "Tipe upload tidak dikenali." });
   }
 
-  const { image, filename } = req.body || {};
+  const { image } = req.body || {};
   if (!image || typeof image !== "string" || !image.startsWith("data:")) {
     return res.status(400).json({ message: "Data foto tidak valid." });
   }
 
-  const match = image.match(/^data:(image\/\w+);base64,(.+)$/);
+  const match = image.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
   if (!match) {
     return res.status(400).json({ message: "Format foto harus JPG, PNG, WEBP, atau GIF." });
   }
 
-  const mimeType = match[1];
-  const buffer = Buffer.from(match[2], "base64");
+  const mimeType = match[1].toLowerCase();
+  const ext = MIME_TO_EXT[mimeType];
+  if (!ext) {
+    return res.status(400).json({ message: "Format foto harus JPG, PNG, WEBP, atau GIF." });
+  }
 
-  if (buffer.length > 5 * 1024 * 1024) {
+  const buffer = Buffer.from(match[2], "base64");
+  if (!buffer.length || buffer.length > 5 * 1024 * 1024) {
     return res.status(400).json({ message: "Ukuran foto maksimal 5MB." });
   }
 
-  const ext = mimeType.split("/")[1] || "jpg";
   const safeName = `${type}/${Date.now()}-${Math.round(Math.random() * 1e9)}.${ext}`;
 
   try {
