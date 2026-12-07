@@ -3,19 +3,24 @@
     "id": "ysl-black-opium-sp",
     "name": "YSL Black Opium SP",
     "category": "Oriental",
-    "character": "Perlu dilengkapi lewat dashboard admin",
+    "character": "",
     "notes": {
       "top": [],
       "middle": [],
       "base": []
     },
-    "price": 150000,
+    "price": 100000,
     "sizes": [
       "30ml",
       "50ml"
     ],
-    "image": "/uploads/products/1786416870982-236118157.png",
-    "bestseller": true
+    "image": "",
+    "bestseller": true,
+    "shopeeUrl": "",
+    "sizePrices": {
+      "30ml": 100000,
+      "50ml": 150000
+    }
   },
   {
     "id": "romance-wish",
@@ -57,7 +62,7 @@
     "id": "dunhill-desire-blue-p",
     "name": "Dunhill Desire Blue P",
     "category": "Fresh",
-    "character": "Perlu dilengkapi lewat dashboard admin",
+    "character": "",
     "notes": {
       "top": [],
       "middle": [],
@@ -69,7 +74,12 @@
       "50ml"
     ],
     "image": "/images/products/placeholder.jpg",
-    "bestseller": true
+    "bestseller": false,
+    "sizePrices": {
+      "30ml": 150000,
+      "50ml": 150000
+    },
+    "shopeeUrl": ""
   },
   {
     "id": "hawas-ice-edp-sp",
@@ -217,21 +227,51 @@
   },
   {
     "id": "test22",
-    "name": "Test22",
-    "category": "Fresh",
+    "name": "Test Parfeume",
+    "category": "Woody",
+    "character": "Untuk yang tenang dan percaya diri",
+    "notes": {
+      "top": [
+        "Bergamot"
+      ],
+      "middle": [
+        "Cedarwood"
+      ],
+      "base": [
+        "Sandalwood"
+      ]
+    },
+    "price": 80000,
+    "sizes": [
+      "50ml",
+      "80ml",
+      "100ml"
+    ],
+    "image": "/uploads/products/1796371377210-445842782.jpeg",
+    "bestseller": true,
+    "shopeeUrl": "",
+    "sizePrices": {
+      "50ml": 80000,
+      "80ml": 100000,
+      "100ml": 120000
+    }
+  },
+  {
+    "id": "tes",
+    "name": "tes",
+    "category": "Floral",
     "character": "",
     "notes": {
       "top": [],
       "middle": [],
       "base": []
     },
-    "price": 80000,
+    "price": 60000,
     "sizes": [
       "30ml",
-      "50ml",
-      "80ml"
+      "50ml"
     ],
-    "image": "/uploads/products/1796371377210-445842782.jpeg",
+    "image": "/images/products/placeholder.jpg",
     "bestseller": false
   }
 ]

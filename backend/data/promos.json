@@ -10,7 +10,7 @@
       "Tidak dapat digabung dengan promo lain",
       "Berlaku untuk pemesanan via WhatsApp maupun beli langsung di toko"
     ],
-    "active": true
+    "active": false
   },
   {
     "id": "gratis-ongkir",
@@ -23,7 +23,7 @@
       "Hanya berlaku untuk pengiriman area Jabodetabek",
       "Estimasi pengiriman 1-2 hari kerja"
     ],
-    "active": true
+    "active": false
   },
   {
     "id": "promo-1796370734964",
@@ -31,7 +31,10 @@
     "description": "Promo Spesial buat kamu menjelang akhir tahun.",
     "code": "TAHUNBARUWANGIBARU",
     "validUntil": "2026-12-31",
-    "terms": [],
+    "terms": [
+      "Berlaku untuk semua varian",
+      "Tidak bisa digabung dengan promo lainnya"
+    ],
     "active": true
   }
 ]

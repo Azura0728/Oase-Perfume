@@ -114,6 +114,11 @@ function ProductDetail() {
   }
 
   const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+  const selectedSizePrice = Number(product.sizePrices?.[selectedSize]);
+  const selectedPrice =
+    Number.isFinite(selectedSizePrice) && selectedSizePrice > 0
+      ? selectedSizePrice
+      : product.price;
   const sizeText = selectedSize ? ` ukuran ${selectedSize}` : "";
   const waMessage = encodeURIComponent(
     `Halo Oase Perfume, saya tertarik dengan produk "${product.name}"${sizeText}. Bisa dibantu info lebih lanjut?`
@@ -151,7 +156,7 @@ function ProductDetail() {
               {getDisplayCharacter(product.character)}
             </p>
             <p className="mb-6 text-2xl font-semibold text-primary">
-              {formatPrice(product.price)}
+              {formatPrice(selectedPrice)}
             </p>
 
             <div className="mb-5 rounded-lg border border-line bg-[#fffdf8] p-[18px]">
@@ -240,7 +245,7 @@ function ProductDetail() {
         {related.length > 0 && (
           <section className="container pb-10 sm:pb-14">
             <h2 className="mb-5 text-xl sm:text-2xl">Produk Terkait</h2>
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
               {related.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}

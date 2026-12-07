@@ -4,9 +4,11 @@ import Header from "../components/Header.jsx";
 import Footer from "../components/Footer.jsx";
 import WhatsAppFloatButton from "../components/WhatsAppFloatButton.jsx";
 import ProductCard from "../components/ProductCard.jsx";
+import Pagination from "../components/Pagination.jsx";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 const CATEGORIES = ["Semua", "Fresh", "Woody", "Floral", "Oriental"];
+const CATALOG_PAGE_SIZE = 8;
 
 function Katalog() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -14,8 +16,13 @@ function Katalog() {
   const [status, setStatus] = useState("loading");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("terbaru");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const activeCategory = searchParams.get("kategori") || "Semua";
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeCategory, search, sort]);
 
   useEffect(() => {
     const cari = searchParams.get("cari");
@@ -29,37 +36,49 @@ function Katalog() {
     const url =
       activeCategory === "Semua"
         ? `${API_BASE_URL}/api/products`
-        : `${API_BASE_URL}/api/products?category=${activeCategory}`;
+        : `${API_BASE_URL}/api/products?category=${encodeURIComponent(activeCategory)}`;
 
     fetch(url)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Gagal memuat produk");
+        return res.json();
+      })
       .then((data) => {
-        setProducts(data);
+        setProducts(Array.isArray(data) ? data : []);
         setStatus("success");
       })
       .catch(() => setStatus("error"));
   }, [activeCategory]);
 
   const visibleProducts = useMemo(() => {
-    let result = products.filter((p) =>
-      p.name.toLowerCase().includes(search.toLowerCase())
-    );
+    const q = search.trim().toLowerCase();
+    let result = q
+      ? products.filter((p) => (p.name || "").toLowerCase().includes(q))
+      : [...products];
 
     if (sort === "harga-rendah") {
-      result = [...result].sort((a, b) => a.price - b.price);
+      result.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
     } else if (sort === "harga-tinggi") {
-      result = [...result].sort((a, b) => b.price - a.price);
+      result.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
     }
 
     return result;
   }, [products, search, sort]);
 
+  const pageCount = Math.max(1, Math.ceil(visibleProducts.length / CATALOG_PAGE_SIZE));
+  const page = Math.min(currentPage, pageCount);
+  const pageProducts = visibleProducts.slice(
+    (page - 1) * CATALOG_PAGE_SIZE,
+    page * CATALOG_PAGE_SIZE
+  );
+
   function handleCategoryClick(category) {
     if (category === "Semua") {
       setSearchParams({});
-    } else {
-      setSearchParams({ kategori: category.toLowerCase() === activeCategory.toLowerCase() ? "" : category });
+      return;
     }
+    const isSame = category.toLowerCase() === activeCategory.toLowerCase();
+    setSearchParams(isSame ? {} : { kategori: category });
   }
 
   return (
@@ -78,30 +97,48 @@ function Katalog() {
         <section className="container pb-16">
           <div className="mb-7 flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="flex flex-wrap gap-2">
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  className={`rounded-full border px-[18px] py-2 text-[13px] transition-colors ${
-                    activeCategory.toLowerCase() === cat.toLowerCase() ||
-                    (cat === "Semua" && !searchParams.get("kategori"))
-                      ? "border-primary bg-primary text-white"
-                      : "border-line bg-[#fffdf8] text-ink hover:border-primary"
-                  }`}
-                  onClick={() => handleCategoryClick(cat)}
-                >
-                  {cat}
-                </button>
-              ))}
+              {CATEGORIES.map((cat) => {
+                const isActive =
+                  cat === "Semua"
+                    ? !searchParams.get("kategori")
+                    : activeCategory.toLowerCase() === cat.toLowerCase();
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`rounded-full border px-[18px] py-2 text-[13px] transition-colors ${
+                      isActive
+                        ? "border-primary bg-primary text-white"
+                        : "border-line bg-[#fffdf8] text-ink hover:border-primary"
+                    }`}
+                    onClick={() => handleCategoryClick(cat)}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="flex flex-col gap-2.5 sm:flex-row">
-              <input
-                type="text"
-                placeholder="Cari nama produk..."
-                className="rounded-lg border border-line bg-[#fffdf8] px-3.5 py-2.5 text-[13px] text-ink sm:min-w-[220px]"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+              <div className="relative flex items-center">
+                <input
+                  type="text"
+                  placeholder="Cari nama produk..."
+                  className="w-full rounded-lg border border-line bg-[#fffdf8] py-2.5 pl-3.5 pr-8 text-[13px] text-ink sm:min-w-[220px]"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                {search && (
+                  <button
+                    type="button"
+                    aria-label="Hapus pencarian"
+                    className="absolute right-2.5 text-xs text-muted hover:text-ink"
+                    onClick={() => setSearch("")}
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
               <select
                 className="rounded-lg border border-line bg-[#fffdf8] px-3.5 py-2.5 text-[13px] text-ink"
                 value={sort}
@@ -125,11 +162,20 @@ function Katalog() {
           )}
 
           {status === "success" && visibleProducts.length > 0 && (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
-              {visibleProducts.map((product) => (
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+              {pageProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
+          )}
+          {status === "success" && (
+            <Pagination
+              currentPage={page}
+              pageCount={pageCount}
+              totalItems={visibleProducts.length}
+              onPageChange={setCurrentPage}
+              pageSize={CATALOG_PAGE_SIZE}
+            />
           )}
         </section>
       </main>

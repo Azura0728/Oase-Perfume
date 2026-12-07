@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { adminFetch } from "../../utils/adminApi.js";
+import AdminPagination, { ADMIN_PAGE_SIZE } from "./AdminPagination.jsx";
 
 const EMPTY_FORM = {
   title: "",
@@ -14,6 +15,8 @@ const EMPTY_FORM = {
 function PromosManager() {
   const { token, logout } = useAuth();
   const [promos, setPromos] = useState([]);
+  const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [formOpen, setFormOpen] = useState(false);
@@ -22,6 +25,7 @@ function PromosManager() {
   const [saving, setSaving] = useState(false);
 
   function loadPromos() {
+    setCurrentPage(1);
     setStatus("loading");
     adminFetch("/api/promos/all", token)
       .then((data) => {
@@ -33,6 +37,23 @@ function PromosManager() {
         setStatus("error");
       });
   }
+
+  const searchTerm = search.trim().toLowerCase();
+  const filteredPromos = promos.filter((promo) =>
+    [
+      promo.title,
+      promo.code,
+      promo.description,
+      promo.validUntil,
+      promo.active ? "Aktif" : "Nonaktif",
+      ...(Array.isArray(promo.terms) ? promo.terms : []),
+    ].some((value) => String(value ?? "").toLowerCase().includes(searchTerm))
+  );
+  const pageCount = Math.max(1, Math.ceil(filteredPromos.length / ADMIN_PAGE_SIZE));
+  const visiblePromos = filteredPromos.slice(
+    (currentPage - 1) * ADMIN_PAGE_SIZE,
+    currentPage * ADMIN_PAGE_SIZE
+  );
 
   useEffect(() => {
     loadPromos();
@@ -133,10 +154,24 @@ function PromosManager() {
       {status === "error" && <p className="text-sm text-muted">Gagal memuat promo.</p>}
 
       {status === "success" && (
-        <div className="overflow-x-auto rounded-lg border border-line bg-[#fffdf8]">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr>
+        <>
+          <div className="mb-4 flex justify-end">
+            <input
+              type="search"
+              aria-label="Cari promo"
+              placeholder="Cari judul, kode, deskripsi..."
+              className="field-input w-full sm:max-w-sm"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+          </div>
+          <div className="overflow-x-auto rounded-lg border border-line bg-[#fffdf8]">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr>
                 <th className="border-b border-line bg-sand px-4 py-3 text-left text-xs uppercase tracking-wide text-muted">
                   Judul
                 </th>
@@ -149,12 +184,22 @@ function PromosManager() {
                 <th className="border-b border-line bg-sand px-4 py-3 text-left text-xs uppercase tracking-wide text-muted">
                   Status
                 </th>
-                <th className="border-b border-line bg-sand px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {promos.map((p) => (
-                <tr key={p.id}>
+                <th className="border-b border-line bg-sand px-4 py-3 text-right text-xs uppercase tracking-wide text-muted">
+                  Aksi
+                </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visiblePromos.length === 0 ? (
+                  <tr>
+                    <td colSpan="5" className="px-4 py-6 text-center text-sm text-muted">
+                      {searchTerm
+                        ? "Tidak ada promo yang cocok dengan pencarian."
+                        : "Belum ada data promo."}
+                    </td>
+                  </tr>
+                ) : visiblePromos.map((p) => (
+                  <tr key={p.id}>
                   <td className="border-b border-line px-4 py-3 text-sm">{p.title}</td>
                   <td className="border-b border-line px-4 py-3 text-sm font-medium">{p.code}</td>
                   <td className="border-b border-line px-4 py-3 text-sm">
@@ -163,25 +208,38 @@ function PromosManager() {
                   <td className="border-b border-line px-4 py-3 text-sm">
                     {p.active ? "Aktif" : "Nonaktif"}
                   </td>
-                  <td className="flex flex-wrap gap-2 whitespace-nowrap border-b border-line px-4 py-3">
+                  <td className="border-b border-line px-4 py-3">
+                    <div className="flex min-w-[160px] justify-end gap-2 whitespace-nowrap">
                     <button
-                      className="btn btn-outline px-3.5 py-1.5 text-[13px]"
+                      type="button"
+                      className="btn btn-outline min-w-[72px] justify-center px-3 py-1.5 text-xs"
                       onClick={() => openEditForm(p)}
                     >
                       Edit
                     </button>
                     <button
-                      className="rounded-lg border-[1.5px] border-red-700 px-3.5 py-1.5 text-[13px] text-red-700 hover:bg-red-700 hover:text-white"
+                      type="button"
+                      className="inline-flex min-w-[72px] items-center justify-center rounded-lg border-[1.5px] border-red-700 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-700 hover:text-white"
                       onClick={() => handleDelete(p.id)}
                     >
                       Hapus
                     </button>
+                    </div>
                   </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      {status === "success" && (
+        <AdminPagination
+          currentPage={currentPage}
+          pageCount={pageCount}
+          totalItems={filteredPromos.length}
+          onPageChange={setCurrentPage}
+        />
       )}
 
       {formOpen && (

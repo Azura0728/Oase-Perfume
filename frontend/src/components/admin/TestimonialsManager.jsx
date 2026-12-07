@@ -3,6 +3,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { adminFetch, API_BASE_URL } from "../../utils/adminApi.js";
 import { uploadImage } from "../../utils/uploadImage.js";
 import { resolveImageUrl } from "../../utils/resolveImageUrl.js";
+import AdminPagination, { ADMIN_PAGE_SIZE } from "./AdminPagination.jsx";
 
 const EMPTY_FORM = {
   name: "",
@@ -16,6 +17,8 @@ const EMPTY_FORM = {
 function TestimonialsManager() {
   const { token, logout } = useAuth();
   const [testimonials, setTestimonials] = useState([]);
+  const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [productNames, setProductNames] = useState([]);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
@@ -27,6 +30,7 @@ function TestimonialsManager() {
   const [uploadingDoc, setUploadingDoc] = useState(false);
 
   function loadTestimonials() {
+    setCurrentPage(1);
     setStatus("loading");
     fetch(`${API_BASE_URL}/api/testimonials`)
       .then((res) => res.json())
@@ -36,6 +40,17 @@ function TestimonialsManager() {
       })
       .catch(() => setStatus("error"));
   }
+
+  const searchTerm = search.trim().toLowerCase();
+  const filteredTestimonials = testimonials.filter((testimonial) =>
+    [testimonial.name, testimonial.product, testimonial.review, testimonial.rating]
+      .some((value) => String(value ?? "").toLowerCase().includes(searchTerm))
+  );
+  const pageCount = Math.max(1, Math.ceil(filteredTestimonials.length / ADMIN_PAGE_SIZE));
+  const visibleTestimonials = filteredTestimonials.slice(
+    (currentPage - 1) * ADMIN_PAGE_SIZE,
+    currentPage * ADMIN_PAGE_SIZE
+  );
 
   useEffect(() => {
     loadTestimonials();
@@ -165,10 +180,24 @@ function TestimonialsManager() {
       {status === "error" && <p className="text-sm text-muted">Gagal memuat testimoni.</p>}
 
       {status === "success" && (
-        <div className="overflow-x-auto rounded-lg border border-line bg-[#fffdf8]">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr>
+        <>
+          <div className="mb-4 flex justify-end">
+            <input
+              type="search"
+              aria-label="Cari testimoni"
+              placeholder="Cari nama, produk, ulasan..."
+              className="field-input w-full sm:max-w-sm"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+          </div>
+          <div className="overflow-x-auto rounded-lg border border-line bg-[#fffdf8]">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr>
                 <th className="border-b border-line bg-sand px-4 py-3"></th>
                 <th className="border-b border-line bg-sand px-4 py-3 text-left text-xs uppercase tracking-wide text-muted">
                   Nama
@@ -185,12 +214,22 @@ function TestimonialsManager() {
                 <th className="border-b border-line bg-sand px-4 py-3 text-left text-xs uppercase tracking-wide text-muted">
                   Dokumentasi
                 </th>
-                <th className="border-b border-line bg-sand px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {testimonials.map((t) => (
-                <tr key={t.id}>
+                <th className="border-b border-line bg-sand px-4 py-3 text-right text-xs uppercase tracking-wide text-muted">
+                  Aksi
+                </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleTestimonials.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" className="px-4 py-6 text-center text-sm text-muted">
+                      {searchTerm
+                        ? "Tidak ada testimoni yang cocok dengan pencarian."
+                        : "Belum ada data testimoni."}
+                    </td>
+                  </tr>
+                ) : visibleTestimonials.map((t) => (
+                  <tr key={t.id}>
                   <td className="border-b border-line px-4 py-3">
                     <div className="h-9 w-9 overflow-hidden rounded-full bg-sand">
                       {resolveImageUrl(t.photo) && (
@@ -223,25 +262,38 @@ function TestimonialsManager() {
                       )}
                     </div>
                   </td>
-                  <td className="flex flex-wrap gap-2 whitespace-nowrap border-b border-line px-4 py-3">
+                  <td className="border-b border-line px-4 py-3">
+                    <div className="flex min-w-[160px] justify-end gap-2 whitespace-nowrap">
                     <button
-                      className="btn btn-outline px-3.5 py-1.5 text-[13px]"
+                      type="button"
+                      className="btn btn-outline min-w-[72px] justify-center px-3 py-1.5 text-xs"
                       onClick={() => openEditForm(t)}
                     >
                       Edit
                     </button>
                     <button
-                      className="rounded-lg border-[1.5px] border-red-700 px-3.5 py-1.5 text-[13px] text-red-700 hover:bg-red-700 hover:text-white"
+                      type="button"
+                      className="inline-flex min-w-[72px] items-center justify-center rounded-lg border-[1.5px] border-red-700 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-700 hover:text-white"
                       onClick={() => handleDelete(t.id)}
                     >
                       Hapus
                     </button>
+                    </div>
                   </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      {status === "success" && (
+        <AdminPagination
+          currentPage={currentPage}
+          pageCount={pageCount}
+          totalItems={filteredTestimonials.length}
+          onPageChange={setCurrentPage}
+        />
       )}
 
       {formOpen && (

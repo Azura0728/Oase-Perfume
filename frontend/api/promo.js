@@ -1,3 +1,4 @@
+// frontend/api/promo.js
 import { getCollection } from "./_lib/db.js";
 import { applyCors } from "./_lib/cors.js";
 
@@ -10,7 +11,8 @@ export default async function handler(req, res) {
   }
 
   const promos = await getCollection("promos");
-  const active = promos.find((p) => p.active);
+  const list = Array.isArray(promos) ? promos : [];
+  const active = list.find((p) => Boolean(p.active));
 
   if (!active) {
     return res.status(200).json({ active: false });
@@ -21,5 +23,7 @@ export default async function handler(req, res) {
     title: active.title,
     description: active.description,
     code: active.code,
+    validUntil: active.validUntil ?? null,
+    terms: Array.isArray(active.terms) ? active.terms : [],
   });
 }

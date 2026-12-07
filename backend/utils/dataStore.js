@@ -1,3 +1,4 @@
+// backend/utils/dataStore.js
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -12,6 +13,7 @@ export function readData(fileName) {
 }
 
 export function writeData(fileName, data) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
   const filePath = path.join(DATA_DIR, fileName);
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf-8");
 }

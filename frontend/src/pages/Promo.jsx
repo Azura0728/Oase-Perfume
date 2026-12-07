@@ -6,7 +6,10 @@ import WhatsAppFloatButton from "../components/WhatsAppFloatButton.jsx";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
 function formatDate(dateString) {
-  return new Date(dateString).toLocaleDateString("id-ID", {
+  if (!dateString) return null;
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -19,9 +22,12 @@ function Promo() {
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/api/promos`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Gagal memuat promo");
+        return res.json();
+      })
       .then((data) => {
-        setPromos(data);
+        setPromos(Array.isArray(data) ? data : []);
         setStatus("success");
       })
       .catch(() => setStatus("error"));
@@ -49,6 +55,8 @@ function Promo() {
 
           {status === "success" &&
             promos.map((promo) => {
+              const formattedDate = formatDate(promo.validUntil);
+              const terms = Array.isArray(promo.terms) ? promo.terms : [];
               const waMessage = encodeURIComponent(
                 `Halo Oase Perfume, saya mau tanya soal promo "${promo.title}" dengan kode ${promo.code}.`
               );
@@ -59,15 +67,21 @@ function Promo() {
                 >
                   <div className="p-5 sm:p-7">
                     <h2 className="mb-2 text-xl text-ink sm:text-[22px]">{promo.title}</h2>
-                    <p className="mb-2 text-sm text-muted">{promo.description}</p>
-                    <p className="mb-4 text-[13px] font-semibold text-primary">
-                      Berlaku sampai {formatDate(promo.validUntil)}
-                    </p>
-                    <ul className="list-disc space-y-1 pl-[18px] text-[13px] leading-[1.8] text-muted">
-                      {promo.terms.map((term, i) => (
-                        <li key={i}>{term}</li>
-                      ))}
-                    </ul>
+                    {promo.description && (
+                      <p className="mb-2 text-sm text-muted">{promo.description}</p>
+                    )}
+                    {formattedDate && (
+                      <p className="mb-4 text-[13px] font-semibold text-primary">
+                        Berlaku sampai {formattedDate}
+                      </p>
+                    )}
+                    {terms.length > 0 && (
+                      <ul className="list-disc space-y-1 pl-[18px] text-[13px] leading-[1.8] text-muted">
+                        {terms.map((term, i) => (
+                          <li key={i}>{term}</li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                   <div className="flex flex-col items-start justify-center gap-1.5 bg-sand p-5 sm:p-7">
                     <p className="text-xs text-muted">Kode Promo</p>

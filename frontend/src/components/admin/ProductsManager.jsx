@@ -3,6 +3,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { adminFetch, API_BASE_URL } from "../../utils/adminApi.js";
 import { uploadImage } from "../../utils/uploadImage.js";
 import { resolveImageUrl } from "../../utils/resolveImageUrl.js";
+import AdminPagination, { ADMIN_PAGE_SIZE } from "./AdminPagination.jsx";
 
 const CATEGORIES = ["Fresh", "Woody", "Floral", "Oriental"];
 
@@ -10,8 +11,8 @@ const EMPTY_FORM = {
   name: "",
   category: "Fresh",
   character: "",
-  price: "",
   sizes: "30ml, 50ml",
+  sizePrices: {},
   notesTop: "",
   notesMiddle: "",
   notesBase: "",
@@ -46,6 +47,8 @@ function cleanEditableCharacter(character) {
 function ProductsManager() {
   const { token, logout } = useAuth();
   const [products, setProducts] = useState([]);
+  const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [formOpen, setFormOpen] = useState(false);
@@ -55,6 +58,7 @@ function ProductsManager() {
   const [uploading, setUploading] = useState(false);
 
   function loadProducts() {
+    setCurrentPage(1);
     setStatus("loading");
     fetch(`${API_BASE_URL}/api/products`)
       .then((res) => {
@@ -68,6 +72,22 @@ function ProductsManager() {
       .catch(() => setStatus("error"));
   }
 
+  const searchTerm = search.trim().toLowerCase();
+  const filteredProducts = products.filter((product) =>
+    [
+      product.name,
+      product.category,
+      product.price,
+      ...(Array.isArray(product.sizes) ? product.sizes : []),
+    ]
+      .some((value) => String(value ?? "").toLowerCase().includes(searchTerm))
+  );
+  const pageCount = Math.max(1, Math.ceil(filteredProducts.length / ADMIN_PAGE_SIZE));
+  const visibleProducts = filteredProducts.slice(
+    (currentPage - 1) * ADMIN_PAGE_SIZE,
+    currentPage * ADMIN_PAGE_SIZE
+  );
+
   useEffect(() => {
     loadProducts();
   }, []);
@@ -80,14 +100,22 @@ function ProductsManager() {
   }
 
   function openEditForm(product) {
-    const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+    const sizes =
+      Array.isArray(product.sizes) && product.sizes.length > 0
+        ? product.sizes
+        : ["30ml", "50ml"];
     const notes = product.notes || {};
     setForm({
       name: product.name || "",
       category: product.category || "Fresh",
       character: cleanEditableCharacter(product.character),
-      price: product.price ?? "",
       sizes: sizes.length > 0 ? sizes.join(", ") : "30ml, 50ml",
+      sizePrices: Object.fromEntries(
+        sizes.map((size) => [
+          size,
+          product.sizePrices?.[size] ?? product.price ?? "",
+        ])
+      ),
       notesTop: Array.isArray(notes.top) ? notes.top.join(", ") : "",
       notesMiddle: Array.isArray(notes.middle) ? notes.middle.join(", ") : "",
       notesBase: Array.isArray(notes.base) ? notes.base.join(", ") : "",
@@ -119,6 +147,24 @@ function ProductsManager() {
   async function handleSubmit(e) {
     e.preventDefault();
     if (uploading) return;
+
+    const sizes = toCommaList(form.sizes);
+    if (sizes.length === 0) {
+      setError("Tambahkan minimal satu ukuran produk.");
+      return;
+    }
+
+    const sizePrices = Object.fromEntries(
+      sizes.map((size) => [size, Number(form.sizePrices[size])])
+    );
+    const invalidSize = sizes.find(
+      (size) => !Number.isFinite(sizePrices[size]) || sizePrices[size] <= 0
+    );
+    if (invalidSize) {
+      setError(`Masukkan harga yang valid untuk ukuran ${invalidSize}.`);
+      return;
+    }
+
     setSaving(true);
     setError("");
 
@@ -126,8 +172,9 @@ function ProductsManager() {
       name: form.name.trim(),
       category: form.category,
       character: form.character.trim(),
-      price: Number(form.price),
-      sizes: toCommaList(form.sizes),
+      price: sizePrices[sizes[0]],
+      sizes,
+      sizePrices,
       shopeeUrl: form.shopeeUrl.trim(),
       bestseller: form.bestseller,
       image: form.image,
@@ -184,11 +231,25 @@ function ProductsManager() {
       {status === "error" && <p className="text-sm text-muted">Gagal memuat produk.</p>}
 
       {status === "success" && (
-        <div className="overflow-x-auto rounded-lg border border-line bg-[#fffdf8]">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr>
-                <th className="border-b border-line bg-sand px-4 py-3"></th>
+        <>
+          <div className="mb-4 flex justify-end">
+            <input
+              type="search"
+              aria-label="Cari produk"
+              placeholder="Cari nama, kategori, ukuran..."
+              className="field-input w-full sm:max-w-sm"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+          </div>
+          <div className="overflow-x-auto rounded-lg border border-line bg-[#fffdf8]">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr>
+                  <th className="border-b border-line bg-sand px-4 py-3"></th>
                 <th className="border-b border-line bg-sand px-4 py-3 text-left text-xs uppercase tracking-wide text-muted">
                   Nama
                 </th>
@@ -201,12 +262,22 @@ function ProductsManager() {
                 <th className="border-b border-line bg-sand px-4 py-3 text-left text-xs uppercase tracking-wide text-muted">
                   Best Seller
                 </th>
-                <th className="border-b border-line bg-sand px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {products.map((p) => (
-                <tr key={p.id}>
+                <th className="border-b border-line bg-sand px-4 py-3 text-right text-xs uppercase tracking-wide text-muted">
+                  Aksi
+                </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleProducts.length === 0 ? (
+                  <tr>
+                    <td colSpan="6" className="px-4 py-6 text-center text-sm text-muted">
+                      {searchTerm
+                        ? "Tidak ada produk yang cocok dengan pencarian."
+                        : "Belum ada data produk."}
+                    </td>
+                  </tr>
+                ) : visibleProducts.map((p) => (
+                  <tr key={p.id}>
                   <td className="border-b border-line px-4 py-3 last:border-0">
                     <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg bg-sand text-[11px] text-muted">
                       {resolveImageUrl(p.image) ? (
@@ -228,25 +299,38 @@ function ProductsManager() {
                   <td className="border-b border-line px-4 py-3 text-sm">
                     {p.bestseller ? "Ya" : "-"}
                   </td>
-                  <td className="flex flex-wrap gap-2 whitespace-nowrap border-b border-line px-4 py-3">
+                  <td className="border-b border-line px-4 py-3">
+                    <div className="flex min-w-[160px] justify-end gap-2 whitespace-nowrap">
                     <button
-                      className="btn btn-outline px-3.5 py-1.5 text-[13px]"
+                      type="button"
+                      className="btn btn-outline min-w-[72px] justify-center px-3 py-1.5 text-xs"
                       onClick={() => openEditForm(p)}
                     >
                       Edit
                     </button>
                     <button
-                      className="rounded-lg border-[1.5px] border-red-700 px-3.5 py-1.5 text-[13px] text-red-700 hover:bg-red-700 hover:text-white"
+                      type="button"
+                      className="inline-flex min-w-[72px] items-center justify-center rounded-lg border-[1.5px] border-red-700 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-700 hover:text-white"
                       onClick={() => handleDelete(p.id)}
                     >
                       Hapus
                     </button>
+                    </div>
                   </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      {status === "success" && (
+        <AdminPagination
+          currentPage={currentPage}
+          pageCount={pageCount}
+          totalItems={filteredProducts.length}
+          onPageChange={setCurrentPage}
+        />
       )}
 
       {formOpen && (
@@ -305,33 +389,20 @@ function ProductsManager() {
               />
             </label>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              <label className="field-label">
-                Kategori
-                <select
-                  className="field-input"
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field-label">
-                Harga (Rp)
-                <input
-                  type="number"
-                  min="0"
-                  className="field-input"
-                  value={form.price}
-                  onChange={(e) => setForm({ ...form, price: e.target.value })}
-                  required
-                />
-              </label>
-            </div>
+            <label className="field-label">
+              Kategori
+              <select
+                className="field-input"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
 
             <label className="field-label">
               Karakter Pengguna
@@ -352,6 +423,35 @@ function ProductsManager() {
                 placeholder="30ml, 50ml"
               />
             </label>
+
+            <div>
+              <p className="mb-2 text-[13px] text-muted">
+                Harga per ukuran (Rp). Harga ukuran pertama digunakan pada kartu katalog.
+              </p>
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                {toCommaList(form.sizes).map((size) => (
+                  <label key={size} className="field-label">
+                    Harga {size}
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      className="field-input"
+                      value={form.sizePrices[size] ?? ""}
+                      onChange={(e) =>
+                        setForm((current) => ({
+                          ...current,
+                          sizePrices: {
+                            ...current.sizePrices,
+                            [size]: e.target.value,
+                          },
+                        }))
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
 
             <label className="field-label">
               Link Shopee Produk (opsional)

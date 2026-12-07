@@ -2,16 +2,16 @@
   {
     "id": 1,
     "name": "Salsa Amelia",
-    "product": "Oase Bunga Malam",
+    "product": "Test Parfeume",
     "rating": 5,
     "review": "Aromanya tahan lama dan pas banget sama karakter aku yang suka hal-hal lembut. Suka banget!",
     "photo": null,
-    "documentationPhoto": "/uploads/testimonials/1786416892976-100207879.png"
+    "documentationPhoto": "/uploads/testimonials/1796628625354-435140182.jpeg"
   },
   {
     "id": 2,
     "name": "Bagas Pratama",
-    "product": "Oase Kayu Senja",
+    "product": "BBW Pink Chiffon SP",
     "rating": 5,
     "review": "Wanginya maskulin tapi ga nyengat. Cocok dipakai kerja maupun santai bareng teman.",
     "photo": null,
@@ -20,10 +20,19 @@
   {
     "id": 3,
     "name": "Rani Kusuma",
-    "product": "Oase Embun Pagi",
+    "product": "HMNS Orgasme SP",
     "rating": 4,
     "review": "Seger banget, cocok buat dipakai pagi hari. Pengiriman juga cepat dan admin ramah.",
     "photo": null,
     "documentationPhoto": null
+  },
+  {
+    "id": 1796630479486,
+    "name": "Agus",
+    "product": "YSL Black Opium SP",
+    "rating": 5,
+    "review": "JossJiss",
+    "photo": "/uploads/testimonials/1796634050295-437370322.jpeg",
+    "documentationPhoto": "/uploads/testimonials/1796634056962-255206139.jpeg"
   }
 ]
