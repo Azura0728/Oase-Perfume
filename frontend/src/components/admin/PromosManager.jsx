@@ -16,6 +16,7 @@ function PromosManager() {
   const { token, logout } = useAuth();
   const [promos, setPromos] = useState([]);
   const [search, setSearch] = useState("");
+  const [sortOrder, setSortOrder] = useState("newest");
   const [currentPage, setCurrentPage] = useState(1);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
@@ -49,8 +50,10 @@ function PromosManager() {
       ...(Array.isArray(promo.terms) ? promo.terms : []),
     ].some((value) => String(value ?? "").toLowerCase().includes(searchTerm))
   );
-  const pageCount = Math.max(1, Math.ceil(filteredPromos.length / ADMIN_PAGE_SIZE));
-  const visiblePromos = filteredPromos.slice(
+  const orderedPromos =
+    sortOrder === "newest" ? [...filteredPromos].reverse() : filteredPromos;
+  const pageCount = Math.max(1, Math.ceil(orderedPromos.length / ADMIN_PAGE_SIZE));
+  const visiblePromos = orderedPromos.slice(
     (currentPage - 1) * ADMIN_PAGE_SIZE,
     currentPage * ADMIN_PAGE_SIZE
   );
@@ -155,7 +158,7 @@ function PromosManager() {
 
       {status === "success" && (
         <>
-          <div className="mb-4 flex justify-end">
+          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
             <input
               type="search"
               aria-label="Cari promo"
@@ -167,6 +170,18 @@ function PromosManager() {
                 setCurrentPage(1);
               }}
             />
+            <select
+              aria-label="Urutkan promo"
+              className="field-input w-full sm:w-36"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="newest">Terbaru</option>
+              <option value="oldest">Terlama</option>
+            </select>
           </div>
           <div className="overflow-x-auto rounded-lg border border-line bg-[#fffdf8]">
             <table className="w-full border-collapse">
@@ -237,7 +252,7 @@ function PromosManager() {
         <AdminPagination
           currentPage={currentPage}
           pageCount={pageCount}
-          totalItems={filteredPromos.length}
+          totalItems={orderedPromos.length}
           onPageChange={setCurrentPage}
         />
       )}

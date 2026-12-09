@@ -50,4 +50,33 @@
   .field-input {
     @apply rounded-lg border border-line px-3 py-2.5 font-body text-sm text-ink focus:outline-none focus:border-primary;
   }
+
+  .testimonial-card {
+    @apply relative rounded-xl border border-white/80 bg-[#fffdf8] p-[18px] shadow-[0_8px_24px_rgba(74,49,27,0.08)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_30px_rgba(74,49,27,0.15)];
+    animation: testimonial-float 5s ease-in-out infinite;
+  }
+
+  .testimonial-carousel {
+    scrollbar-width: none;
+  }
+
+  .testimonial-carousel::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes testimonial-float {
+  0%, 100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 0 -5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .testimonial-card {
+    animation: none;
+  }
 }

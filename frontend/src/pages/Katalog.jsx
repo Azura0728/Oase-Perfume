@@ -56,7 +56,9 @@ function Katalog() {
       ? products.filter((p) => (p.name || "").toLowerCase().includes(q))
       : [...products];
 
-    if (sort === "harga-rendah") {
+    if (sort === "terbaru") {
+      result.reverse();
+    } else if (sort === "harga-rendah") {
       result.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
     } else if (sort === "harga-tinggi") {
       result.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));

@@ -48,6 +48,7 @@ function ProductsManager() {
   const { token, logout } = useAuth();
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
+  const [sortOrder, setSortOrder] = useState("newest");
   const [currentPage, setCurrentPage] = useState(1);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
@@ -82,8 +83,10 @@ function ProductsManager() {
     ]
       .some((value) => String(value ?? "").toLowerCase().includes(searchTerm))
   );
-  const pageCount = Math.max(1, Math.ceil(filteredProducts.length / ADMIN_PAGE_SIZE));
-  const visibleProducts = filteredProducts.slice(
+  const orderedProducts =
+    sortOrder === "newest" ? [...filteredProducts].reverse() : filteredProducts;
+  const pageCount = Math.max(1, Math.ceil(orderedProducts.length / ADMIN_PAGE_SIZE));
+  const visibleProducts = orderedProducts.slice(
     (currentPage - 1) * ADMIN_PAGE_SIZE,
     currentPage * ADMIN_PAGE_SIZE
   );
@@ -232,7 +235,7 @@ function ProductsManager() {
 
       {status === "success" && (
         <>
-          <div className="mb-4 flex justify-end">
+          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
             <input
               type="search"
               aria-label="Cari produk"
@@ -244,6 +247,18 @@ function ProductsManager() {
                 setCurrentPage(1);
               }}
             />
+            <select
+              aria-label="Urutkan produk"
+              className="field-input w-full sm:w-36"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="newest">Terbaru</option>
+              <option value="oldest">Terlama</option>
+            </select>
           </div>
           <div className="overflow-x-auto rounded-lg border border-line bg-[#fffdf8]">
             <table className="w-full border-collapse">
@@ -328,7 +343,7 @@ function ProductsManager() {
         <AdminPagination
           currentPage={currentPage}
           pageCount={pageCount}
-          totalItems={filteredProducts.length}
+          totalItems={orderedProducts.length}
           onPageChange={setCurrentPage}
         />
       )}

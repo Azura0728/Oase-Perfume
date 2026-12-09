@@ -143,16 +143,21 @@ function ProductDetail() {
                 className="h-full min-h-[280px] w-full object-cover sm:min-h-[420px]"
               />
             ) : (
-              <span>Foto produk</span>
+              <div className="flex min-h-[280px] w-full flex-col items-center justify-center gap-1 px-2 text-center sm:min-h-[420px]">
+                <span className="font-heading text-[11px] tracking-widest text-primary/80 sm:text-sm">
+                  OASE PERFUME
+                </span>
+                <span className="text-[10px] sm:text-xs">Foto produk</span>
+              </div>
             )}
           </div>
 
-          <div>
+          <div className="min-w-0">
             <span className="mb-3 inline-block rounded-full bg-dark px-2.5 py-1 text-[11px] text-white">
               {product.category}
             </span>
             <h1 className="mb-2 text-2xl text-ink sm:text-[32px]">{product.name}</h1>
-            <p className="mb-3 text-[15px] text-muted">
+            <p className="mb-3 text-[15px] text-muted [overflow-wrap:anywhere]">
               {getDisplayCharacter(product.character)}
             </p>
             <p className="mb-6 text-2xl font-semibold text-primary">

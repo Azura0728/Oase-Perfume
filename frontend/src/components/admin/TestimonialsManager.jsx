@@ -18,6 +18,7 @@ function TestimonialsManager() {
   const { token, logout } = useAuth();
   const [testimonials, setTestimonials] = useState([]);
   const [search, setSearch] = useState("");
+  const [sortOrder, setSortOrder] = useState("newest");
   const [currentPage, setCurrentPage] = useState(1);
   const [productNames, setProductNames] = useState([]);
   const [status, setStatus] = useState("loading");
@@ -46,8 +47,10 @@ function TestimonialsManager() {
     [testimonial.name, testimonial.product, testimonial.review, testimonial.rating]
       .some((value) => String(value ?? "").toLowerCase().includes(searchTerm))
   );
-  const pageCount = Math.max(1, Math.ceil(filteredTestimonials.length / ADMIN_PAGE_SIZE));
-  const visibleTestimonials = filteredTestimonials.slice(
+  const orderedTestimonials =
+    sortOrder === "newest" ? [...filteredTestimonials].reverse() : filteredTestimonials;
+  const pageCount = Math.max(1, Math.ceil(orderedTestimonials.length / ADMIN_PAGE_SIZE));
+  const visibleTestimonials = orderedTestimonials.slice(
     (currentPage - 1) * ADMIN_PAGE_SIZE,
     currentPage * ADMIN_PAGE_SIZE
   );
@@ -181,7 +184,7 @@ function TestimonialsManager() {
 
       {status === "success" && (
         <>
-          <div className="mb-4 flex justify-end">
+          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
             <input
               type="search"
               aria-label="Cari testimoni"
@@ -193,6 +196,18 @@ function TestimonialsManager() {
                 setCurrentPage(1);
               }}
             />
+            <select
+              aria-label="Urutkan testimoni"
+              className="field-input w-full sm:w-36"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="newest">Terbaru</option>
+              <option value="oldest">Terlama</option>
+            </select>
           </div>
           <div className="overflow-x-auto rounded-lg border border-line bg-[#fffdf8]">
             <table className="w-full border-collapse">
@@ -291,7 +306,7 @@ function TestimonialsManager() {
         <AdminPagination
           currentPage={currentPage}
           pageCount={pageCount}
-          totalItems={filteredTestimonials.length}
+          totalItems={orderedTestimonials.length}
           onPageChange={setCurrentPage}
         />
       )}
