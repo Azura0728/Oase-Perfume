@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 function AdminLogin() {
@@ -68,6 +68,9 @@ function AdminLogin() {
         <button type="submit" className="btn btn-primary mt-2 justify-center" disabled={loading}>
           {loading ? "Memproses..." : "Masuk"}
         </button>
+        <Link to="/" className="btn btn-outline justify-center">
+          ← Kembali ke Beranda
+        </Link>
       </form>
     </div>
   );

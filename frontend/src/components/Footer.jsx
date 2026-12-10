@@ -4,7 +4,7 @@ const linkClass = "block py-1 text-sm opacity-90 hover:opacity-100 hover:text-ac
 
 function Footer() {
   return (
-    <footer className="mt-10 border-t border-neutral-800 bg-dark pt-12 pb-6 text-white">
+    <footer className="mt-10 border-t border-neutral-800 bg-dark pt-12 pb-20 text-white sm:pb-6">
       <div className="container grid grid-cols-1 gap-6 md:grid-cols-[2fr_1fr_1fr] md:gap-8">
         <div>
           <p className="mb-2 font-heading text-xl">Oase Perfume</p>

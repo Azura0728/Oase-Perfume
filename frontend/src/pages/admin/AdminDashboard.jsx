@@ -13,6 +13,7 @@ const TABS = [
 function AdminDashboard() {
   const { username, logout } = useAuth();
   const [activeTab, setActiveTab] = useState("products");
+  const [logoutConfirmationOpen, setLogoutConfirmationOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-cream">
@@ -33,7 +34,7 @@ function AdminDashboard() {
           </a>
           <button
             className="btn btn-outline border-white px-4 py-2 text-white hover:bg-white/10 hover:text-white"
-            onClick={logout}
+            onClick={() => setLogoutConfirmationOpen(true)}
           >
             Keluar
           </button>
@@ -61,6 +62,32 @@ function AdminDashboard() {
         {activeTab === "promos" && <PromosManager />}
         {activeTab === "testimonials" && <TestimonialsManager />}
       </main>
+
+      {logoutConfirmationOpen && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#1a120c]/60 px-5">
+          <div
+            aria-labelledby="logout-confirmation-title"
+            aria-modal="true"
+            className="w-full max-w-sm rounded-xl border border-line bg-cream p-6 shadow-xl"
+            role="dialog"
+          >
+            <h2 className="text-xl text-ink" id="logout-confirmation-title">
+              Yakin akan keluar?
+            </h2>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                className="btn btn-outline px-5 py-2.5"
+                onClick={() => setLogoutConfirmationOpen(false)}
+              >
+                Tidak
+              </button>
+              <button className="btn btn-primary px-5 py-2.5" onClick={logout}>
+                Ya
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
