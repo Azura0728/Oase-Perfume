@@ -71,7 +71,9 @@ function FAQ() {
                       </span>
                     </button>
                     {openId === item.id && (
-                      <p className="pb-4 text-sm leading-[1.7] text-muted">{item.answer}</p>
+                      <p className="whitespace-pre-line pb-4 [overflow-wrap:anywhere] text-sm leading-[1.7] text-muted">
+                        {item.answer}
+                      </p>
                     )}
                   </div>
                 ))}

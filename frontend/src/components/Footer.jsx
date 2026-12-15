@@ -12,6 +12,9 @@ function Footer() {
             Brand parfum lokal yang membantu kamu menemukan aroma sesuai
             karakter dan gaya hidupmu.
           </p>
+          <p className="mt-3 max-w-[340px] text-xs opacity-70">
+            Senin: 08.30 - 21.00 WIB · Sel-Min: 08.00 - 21.00 WIB
+          </p>
         </div>
 
         <div>

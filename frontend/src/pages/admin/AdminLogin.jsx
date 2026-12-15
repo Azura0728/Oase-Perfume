@@ -37,7 +37,7 @@ function AdminLogin() {
         <p className="text-xs uppercase tracking-wide text-primary">Oase Perfume</p>
         <h1 className="mt-1 text-2xl">Dashboard Admin</h1>
         <p className="mb-2.5 text-[13px] text-muted">
-          Masuk untuk mengelola produk, promo, dan testimoni.
+          Masuk untuk mengelola produk, promo, testimoni dan lainnya.
         </p>
 
         <label className="field-label">

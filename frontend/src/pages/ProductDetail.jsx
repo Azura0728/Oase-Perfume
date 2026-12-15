@@ -9,6 +9,7 @@ import { resolveImageUrl } from "../utils/resolveImageUrl.js";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 const DEFAULT_SHOPEE_URL = "https://id.shp.ee/mwtTcNHt";
+const DEFAULT_WHATSAPP_NUMBER = "628995311081";
 
 function formatPrice(price) {
   return new Intl.NumberFormat("id-ID", {
@@ -114,16 +115,17 @@ function ProductDetail() {
   }
 
   const sizes = Array.isArray(product.sizes) ? product.sizes : [];
-  const selectedSizePrice = Number(product.sizePrices?.[selectedSize]);
+  const activeSize = selectedSize || sizes[0] || null;
+  const selectedSizePrice = activeSize ? Number(product.sizePrices?.[activeSize]) : NaN;
   const selectedPrice =
     Number.isFinite(selectedSizePrice) && selectedSizePrice > 0
       ? selectedSizePrice
       : product.price;
-  const sizeText = selectedSize ? ` ukuran ${selectedSize}` : "";
+  const sizeText = activeSize ? ` ukuran ${activeSize}` : "";
   const waMessage = encodeURIComponent(
     `Halo Oase Perfume, saya tertarik dengan produk "${product.name}"${sizeText}. Bisa dibantu info lebih lanjut?`
   );
-  const waLink = `https://wa.me/628995311081?text=${waMessage}`;
+  const waLink = `https://wa.me/${DEFAULT_WHATSAPP_NUMBER}?text=${waMessage}`;
   const shopeeLink =
     typeof product.shopeeUrl === "string" && product.shopeeUrl.trim()
       ? product.shopeeUrl.trim()
@@ -195,7 +197,7 @@ function ProductDetail() {
                       key={size}
                       type="button"
                       className={`rounded-lg border-[1.5px] px-5 py-2 text-sm ${
-                        selectedSize === size
+                        activeSize === size
                           ? "border-primary bg-primary text-white"
                           : "border-line bg-[#fffdf8] text-ink"
                       }`}
