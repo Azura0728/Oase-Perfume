@@ -4,6 +4,7 @@ import { adminFetch, API_BASE_URL } from "../../utils/adminApi.js";
 import { uploadImage } from "../../utils/uploadImage.js";
 import { resolveImageUrl } from "../../utils/resolveImageUrl.js";
 import AdminPagination, { ADMIN_PAGE_SIZE } from "./AdminPagination.jsx";
+import DeleteConfirmationCard from "./DeleteConfirmationCard.jsx";
 
 const EMPTY_FORM = {
   name: "",
@@ -29,6 +30,9 @@ function TestimonialsManager() {
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   function loadTestimonials() {
     setCurrentPage(1);
@@ -157,14 +161,19 @@ function TestimonialsManager() {
     }
   }
 
-  async function handleDelete(id) {
-    if (!confirm("Hapus testimoni ini?")) return;
+  async function handleDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError("");
     try {
-      await adminFetch(`/api/testimonials/${id}`, token, { method: "DELETE" });
+      await adminFetch(`/api/testimonials/${deleteTarget.id}`, token, { method: "DELETE" });
+      setDeleteTarget(null);
       loadTestimonials();
     } catch (err) {
       if (err.message.includes("Sesi login")) logout();
-      alert(err.message);
+      setDeleteError(err.message || "Gagal menghapus testimoni.");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -178,6 +187,16 @@ function TestimonialsManager() {
           + Tambah Testimoni
         </button>
       </div>
+
+      {deleteTarget && (
+        <DeleteConfirmationCard
+          itemLabel={`testimoni "${deleteTarget.name}"`}
+          onConfirm={handleDelete}
+          onCancel={() => setDeleteTarget(null)}
+          isDeleting={deleting}
+          error={deleteError}
+        />
+      )}
 
       {status === "loading" && <p className="text-sm text-muted">Memuat testimoni...</p>}
       {status === "error" && <p className="text-sm text-muted">Gagal memuat testimoni.</p>}
@@ -289,7 +308,10 @@ function TestimonialsManager() {
                     <button
                       type="button"
                       className="inline-flex min-w-[72px] items-center justify-center rounded-lg border-[1.5px] border-red-700 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-700 hover:text-white"
-                      onClick={() => handleDelete(t.id)}
+                      onClick={() => {
+                        setDeleteTarget({ id: t.id, name: t.name });
+                        setDeleteError("");
+                      }}
                     >
                       Hapus
                     </button>

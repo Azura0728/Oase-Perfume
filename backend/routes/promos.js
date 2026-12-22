@@ -5,9 +5,12 @@ import { requireAuth } from "../middleware/auth.js";
 const router = Router();
 const FILE = "promos.json";
 
-// GET /api/promos -> semua promo aktif (untuk halaman Promo publik)
+// GET /api/promos -> promo aktif untuk publik, atau semua promo untuk admin.
 router.get("/", (req, res) => {
   const promos = readData(FILE);
+  if (req.query?.all === "true") {
+    return requireAuth(req, res, () => res.json(promos));
+  }
   res.json(promos.filter((p) => p.active));
 });
 

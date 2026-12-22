@@ -4,6 +4,7 @@ import { adminFetch, API_BASE_URL } from "../../utils/adminApi.js";
 import { uploadImage } from "../../utils/uploadImage.js";
 import { resolveImageUrl } from "../../utils/resolveImageUrl.js";
 import AdminPagination, { ADMIN_PAGE_SIZE } from "./AdminPagination.jsx";
+import DeleteConfirmationCard from "./DeleteConfirmationCard.jsx";
 
 const CATEGORIES = ["Fresh", "Woody", "Floral", "Oriental"];
 
@@ -57,6 +58,9 @@ function ProductsManager() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   function loadProducts() {
     setCurrentPage(1);
@@ -210,14 +214,19 @@ function ProductsManager() {
     }
   }
 
-  async function handleDelete(id) {
-    if (!confirm("Hapus produk ini? Tindakan ini tidak bisa dibatalkan.")) return;
+  async function handleDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError("");
     try {
-      await adminFetch(`/api/products/${id}`, token, { method: "DELETE" });
+      await adminFetch(`/api/products/${deleteTarget.id}`, token, { method: "DELETE" });
+      setDeleteTarget(null);
       loadProducts();
     } catch (err) {
       if (err.message.includes("Sesi login")) logout();
-      alert(err.message);
+      setDeleteError(err.message || "Gagal menghapus produk.");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -229,6 +238,16 @@ function ProductsManager() {
           + Tambah Produk
         </button>
       </div>
+
+      {deleteTarget && (
+        <DeleteConfirmationCard
+          itemLabel={`produk "${deleteTarget.name}"`}
+          onConfirm={handleDelete}
+          onCancel={() => setDeleteTarget(null)}
+          isDeleting={deleting}
+          error={deleteError}
+        />
+      )}
 
       {status === "loading" && <p className="text-sm text-muted">Memuat produk...</p>}
       {status === "error" && <p className="text-sm text-muted">Gagal memuat produk.</p>}
@@ -326,7 +345,10 @@ function ProductsManager() {
                     <button
                       type="button"
                       className="inline-flex min-w-[72px] items-center justify-center rounded-lg border-[1.5px] border-red-700 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-700 hover:text-white"
-                      onClick={() => handleDelete(p.id)}
+                      onClick={() => {
+                        setDeleteTarget({ id: p.id, name: p.name });
+                        setDeleteError("");
+                      }}
                     >
                       Hapus
                     </button>

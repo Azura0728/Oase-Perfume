@@ -1,37 +1,36 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Header from "../components/Header.jsx";
 import Footer from "../components/Footer.jsx";
 import WhatsAppFloatButton from "../components/WhatsAppFloatButton.jsx";
+import { DEFAULT_HOW_TO_ORDER } from "../utils/defaultHowToOrder.js";
 
-const STEPS = [
-  {
-    number: "01",
-    title: "Pilih Produk",
-    desc: "Jelajahi Katalog Produk kami dan temukan aroma yang cocok dengan karaktermu. Cek Fragrance Notes dan deskripsi karakter di setiap produk.",
-  },
-  {
-    number: "02",
-    title: "Hubungi via WhatsApp / Beli di Shopee",
-    desc: 'Klik tombol "Pesan via WhatsApp" atau "Beli di Shopee" di halaman produk untuk langsung terhubung dengan admin kami.',
-  },
-  {
-    number: "03",
-    title: "Konfirmasi Pesanan",
-    desc: "Admin akan mengonfirmasi produk, ukuran, jumlah, dan alamat pengirimanmu, lalu memberikan total pembayaran.",
-  },
-  {
-    number: "04",
-    title: "Pembayaran",
-    desc: "Lakukan pembayaran melalui transfer bank, e-wallet, atau QRIS sesuai instruksi dari admin.",
-  },
-  {
-    number: "05",
-    title: "Pengiriman",
-    desc: "Setelah pembayaran dikonfirmasi, pesanan akan diproses dan dikirim. Kamu akan mendapat nomor resi untuk melacak paket.",
-  },
-];
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
 function CaraPemesanan() {
+  const [steps, setSteps] = useState(DEFAULT_HOW_TO_ORDER);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    fetch(`${API_BASE_URL}/api/settings/how-to-order`)
+      .then((res) => {
+        if (!res.ok) throw new Error("Gagal memuat cara pemesanan.");
+        return res.json();
+      })
+      .then((data) => {
+        if (!isMounted) return;
+        setSteps(Array.isArray(data) && data.length > 0 ? data : DEFAULT_HOW_TO_ORDER);
+      })
+      .catch(() => {
+        if (isMounted) setSteps(DEFAULT_HOW_TO_ORDER);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   return (
     <>
       <Header />
@@ -41,14 +40,14 @@ function CaraPemesanan() {
             <p className="mb-2 text-[13px] uppercase tracking-widest text-primary">
               Cara Pemesanan
             </p>
-            <h1 className="text-2xl text-ink sm:text-[32px]">Mudah, Cuma 5 Langkah</h1>
+            <h1 className="text-2xl text-ink sm:text-[32px]">Mudah, Cuma {steps.length} Langkah</h1>
           </div>
         </section>
 
         <section className="container max-w-[720px] pb-16">
           <div className="mb-10 flex flex-col gap-7">
-            {STEPS.map((step) => (
-              <div key={step.number} className="flex gap-5">
+            {steps.map((step, index) => (
+              <div key={`${step.number}-${index}`} className="flex gap-5">
                 <span className="w-[50px] flex-shrink-0 font-heading text-[28px] text-primary">
                   {step.number}
                 </span>

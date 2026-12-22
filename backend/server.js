@@ -9,6 +9,7 @@ import faqsRouter from "./routes/faqs.js";
 import promosRouter from "./routes/promos.js";
 import authRouter from "./routes/auth.js";
 import uploadRouter from "./routes/upload.js";
+import settingsRouter from "./routes/settings.js";
 import { readData } from "./utils/dataStore.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -47,6 +48,7 @@ app.use("/api/testimonials", testimonialsRouter);
 app.use("/api/faqs", faqsRouter);
 app.use("/api/promos", promosRouter);
 app.use("/api/upload", uploadRouter);
+app.use("/api/settings", settingsRouter);
 
 app.get("/", (req, res) => {
   res.send("Oase Perfume API is running");

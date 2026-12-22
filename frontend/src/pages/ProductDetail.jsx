@@ -6,10 +6,10 @@ import WhatsAppFloatButton from "../components/WhatsAppFloatButton.jsx";
 import ProductCard from "../components/ProductCard.jsx";
 import TestimonialAvatar from "../components/TestimonialAvatar.jsx";
 import { resolveImageUrl } from "../utils/resolveImageUrl.js";
+import { useSiteSettings, buildWaLink } from "../context/SiteSettingsContext.jsx";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 const DEFAULT_SHOPEE_URL = "https://id.shp.ee/mwtTcNHt";
-const DEFAULT_WHATSAPP_NUMBER = "628995311081";
 
 function formatPrice(price) {
   return new Intl.NumberFormat("id-ID", {
@@ -36,6 +36,7 @@ function formatNotesList(notesPart) {
 
 function ProductDetail() {
   const { id } = useParams();
+  const { contact } = useSiteSettings();
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
   const [reviews, setReviews] = useState([]);
@@ -122,10 +123,9 @@ function ProductDetail() {
       ? selectedSizePrice
       : product.price;
   const sizeText = activeSize ? ` ukuran ${activeSize}` : "";
-  const waMessage = encodeURIComponent(
-    `Halo Oase Perfume, saya tertarik dengan produk "${product.name}"${sizeText}. Bisa dibantu info lebih lanjut?`
-  );
-  const waLink = `https://wa.me/${DEFAULT_WHATSAPP_NUMBER}?text=${waMessage}`;
+  const waMessage =
+    `Halo Oase Perfume, saya tertarik dengan produk "${product.name}"${sizeText}. Bisa dibantu info lebih lanjut?`;
+  const waLink = buildWaLink(contact.whatsappNumber, waMessage);
   const shopeeLink =
     typeof product.shopeeUrl === "string" && product.shopeeUrl.trim()
       ? product.shopeeUrl.trim()

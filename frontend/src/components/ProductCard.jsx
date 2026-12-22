@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { resolveImageUrl } from "../utils/resolveImageUrl.js";
+import { useSiteSettings, buildWaLink } from "../context/SiteSettingsContext.jsx";
 
 const CATEGORY_FALLBACK = {
   woody: {
@@ -64,10 +65,10 @@ function getDisplayCharacter(product) {
 }
 
 function ProductCard({ product }) {
-  const waMessage = encodeURIComponent(
+  const { contact } = useSiteSettings();
+  const waMessage =
     `Halo Oase Perfume, saya tertarik dengan produk "${product.name}". Bisa dibantu info lebih lanjut?`
-  );
-  const waLink = `https://wa.me/628995311081?text=${waMessage}`;
+  const waLink = buildWaLink(contact.whatsappNumber, waMessage);
   const photoUrl = resolveImageUrl(product.image);
   const primarySize =
     Array.isArray(product.sizes) && product.sizes.length > 0

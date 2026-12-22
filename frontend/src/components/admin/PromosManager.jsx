@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { adminFetch } from "../../utils/adminApi.js";
 import AdminPagination, { ADMIN_PAGE_SIZE } from "./AdminPagination.jsx";
+import DeleteConfirmationCard from "./DeleteConfirmationCard.jsx";
 
 const EMPTY_FORM = {
   title: "",
@@ -24,11 +25,14 @@ function PromosManager() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   function loadPromos() {
     setCurrentPage(1);
     setStatus("loading");
-    adminFetch("/api/promos/all", token)
+    adminFetch("/api/promos?all=true", token)
       .then((data) => {
         setPromos(Array.isArray(data) ? data : []);
         setStatus("success");
@@ -133,14 +137,19 @@ function PromosManager() {
     }
   }
 
-  async function handleDelete(id) {
-    if (!confirm("Hapus promo ini?")) return;
+  async function handleDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError("");
     try {
-      await adminFetch(`/api/promos/${id}`, token, { method: "DELETE" });
+      await adminFetch(`/api/promos/${deleteTarget.id}`, token, { method: "DELETE" });
+      setDeleteTarget(null);
       loadPromos();
     } catch (err) {
       if (err.message.includes("Sesi login")) logout();
-      alert(err.message);
+      setDeleteError(err.message || "Gagal menghapus promo.");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -152,6 +161,16 @@ function PromosManager() {
           + Tambah Promo
         </button>
       </div>
+
+      {deleteTarget && (
+        <DeleteConfirmationCard
+          itemLabel={`promo "${deleteTarget.title}"`}
+          onConfirm={handleDelete}
+          onCancel={() => setDeleteTarget(null)}
+          isDeleting={deleting}
+          error={deleteError}
+        />
+      )}
 
       {status === "loading" && <p className="text-sm text-muted">Memuat promo...</p>}
       {status === "error" && <p className="text-sm text-muted">Gagal memuat promo.</p>}
@@ -235,7 +254,10 @@ function PromosManager() {
                     <button
                       type="button"
                       className="inline-flex min-w-[72px] items-center justify-center rounded-lg border-[1.5px] border-red-700 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-700 hover:text-white"
-                      onClick={() => handleDelete(p.id)}
+                      onClick={() => {
+                        setDeleteTarget({ id: p.id, title: p.title });
+                        setDeleteError("");
+                      }}
                     >
                       Hapus
                     </button>

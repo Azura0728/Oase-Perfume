@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Header from "../components/Header.jsx";
 import Footer from "../components/Footer.jsx";
 import WhatsAppFloatButton from "../components/WhatsAppFloatButton.jsx";
+import { useSiteSettings, buildWaLink } from "../context/SiteSettingsContext.jsx";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
@@ -17,6 +18,7 @@ function formatDate(dateString) {
 }
 
 function Promo() {
+  const { contact } = useSiteSettings();
   const [promos, setPromos] = useState([]);
   const [status, setStatus] = useState("loading");
 
@@ -57,9 +59,8 @@ function Promo() {
             promos.map((promo) => {
               const formattedDate = formatDate(promo.validUntil);
               const terms = Array.isArray(promo.terms) ? promo.terms : [];
-              const waMessage = encodeURIComponent(
-                `Halo Oase Perfume, saya mau tanya soal promo "${promo.title}" dengan kode ${promo.code}.`
-              );
+              const waMessage =
+                `Halo Oase Perfume, saya mau tanya soal promo "${promo.title}" dengan kode ${promo.code}.`;
               return (
                 <div
                   key={promo.id}
@@ -89,7 +90,7 @@ function Promo() {
                       {promo.code}
                     </p>
                     <a
-                      href={`https://wa.me/628995311081?text=${waMessage}`}
+                      href={buildWaLink(contact.whatsappNumber, waMessage)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-whatsapp"

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch, API_BASE_URL } from "../../utils/adminApi.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import AdminPagination, { ADMIN_PAGE_SIZE } from "./AdminPagination.jsx";
+import DeleteConfirmationCard from "./DeleteConfirmationCard.jsx";
 
 const DEFAULT_CATEGORIES = ["Produk", "Pengiriman", "Pembayaran", "Retur", "Umum"];
 
@@ -28,6 +29,7 @@ function FaqsManager() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   async function loadFaqs() {
     setStatus("loading");
@@ -179,18 +181,19 @@ function FaqsManager() {
     }
   }
 
-  async function handleDelete(faq) {
-    const confirmed = window.confirm(`Hapus FAQ "${faq.question}"?`);
-    if (!confirmed) return;
-
+  async function handleDelete() {
+    if (!deleteTarget) return;
     setFeedback({ type: "", text: "" });
-    setDeletingId(faq.id);
+    setDeletingId(deleteTarget.id);
     try {
-      await adminFetch(`/api/faqs/${faq.id}`, token, {
+      await adminFetch(`/api/faqs/${deleteTarget.id}`, token, {
         method: "DELETE",
       });
 
-      setFaqs((prev) => prev.filter((item) => String(item.id) !== String(faq.id)));
+      setFaqs((prev) =>
+        prev.filter((item) => String(item.id) !== String(deleteTarget.id))
+      );
+      setDeleteTarget(null);
       setFeedback({ type: "success", text: "FAQ berhasil dihapus." });
     } catch (err) {
       if (err.message.includes("Sesi login")) logout();
@@ -221,7 +224,7 @@ function FaqsManager() {
         </button>
       </div>
 
-      {feedback.text && (
+      {feedback.text && (!deleteTarget || feedback.type !== "error") && (
         <div
           className={`mb-4 rounded-lg px-4 py-3 text-sm ${
             feedback.type === "error"
@@ -231,6 +234,19 @@ function FaqsManager() {
         >
           {feedback.text}
         </div>
+      )}
+
+      {deleteTarget && (
+        <DeleteConfirmationCard
+          itemLabel={`FAQ "${deleteTarget.question}"`}
+          onConfirm={handleDelete}
+          onCancel={() => {
+            setDeleteTarget(null);
+            setFeedback({ type: "", text: "" });
+          }}
+          isDeleting={deletingId === deleteTarget.id}
+          error={feedback.type === "error" ? feedback.text : ""}
+        />
       )}
 
       {formOpen && (
@@ -421,7 +437,10 @@ function FaqsManager() {
                     <button
                       type="button"
                       disabled={deletingId === faq.id}
-                      onClick={() => handleDelete(faq)}
+                      onClick={() => {
+                        setDeleteTarget(faq);
+                        setFeedback({ type: "", text: "" });
+                      }}
                       className="btn btn-outline border-red-200 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 disabled:opacity-60"
                     >
                       {deletingId === faq.id ? "Menghapus..." : "Hapus"}

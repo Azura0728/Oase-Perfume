@@ -5,17 +5,22 @@ import ProductsManager from "../../components/admin/ProductsManager.jsx";
 import PromosManager from "../../components/admin/PromosManager.jsx";
 import TestimonialsManager from "../../components/admin/TestimonialsManager.jsx";
 import FaqsManager from "../../components/admin/FaqsManager.jsx";
+import HowToOrderManager from "../../components/admin/HowToOrderManager.jsx";
+import ContactManager from "../../components/admin/ContactManager.jsx";
 
 const TABS = [
   { id: "products", label: "Produk" },
   { id: "promos", label: "Promo" },
   { id: "testimonials", label: "Testimoni" },
   { id: "faqs", label: "FAQ" },
+  { id: "how-to-order", label: "Cara Pemesanan" },
+  { id: "contact", label: "Kontak" },
 ];
 
 function AdminDashboard() {
   const { username, logout } = useAuth();
   const [activeTab, setActiveTab] = useState("products");
+  const [logoutConfirmationOpen, setLogoutConfirmationOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-cream">
@@ -39,7 +44,7 @@ function AdminDashboard() {
           </Link>
           <button
             className="btn btn-outline border-white px-4 py-2 text-white hover:bg-white/10 hover:text-white"
-            onClick={logout}
+            onClick={() => setLogoutConfirmationOpen(true)}
           >
             Keluar
           </button>
@@ -67,7 +72,55 @@ function AdminDashboard() {
         {activeTab === "promos" && <PromosManager />}
         {activeTab === "testimonials" && <TestimonialsManager />}
         {activeTab === "faqs" && <FaqsManager />}
+        {activeTab === "how-to-order" && <HowToOrderManager />}
+        {activeTab === "contact" && <ContactManager />}
       </main>
+
+      {logoutConfirmationOpen && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-dark/60 p-5"
+          onClick={() => setLogoutConfirmationOpen(false)}
+        >
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="logout-confirmation-title"
+            aria-describedby="logout-confirmation-description"
+            className="w-full max-w-md rounded-2xl border border-line bg-[#fffdf8] p-6 shadow-2xl sm:p-8"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="mb-2 text-xs uppercase tracking-wide text-primary">
+              Oase Perfume
+            </p>
+            <h2 id="logout-confirmation-title" className="text-xl text-ink">
+              Konfirmasi Keluar
+            </h2>
+            <p
+              id="logout-confirmation-description"
+              className="mt-2 text-sm leading-relaxed text-muted"
+            >
+              Apakah Anda yakin ingin keluar dari dashboard admin?
+            </p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                autoFocus
+                className="btn btn-outline px-4 py-2"
+                onClick={() => setLogoutConfirmationOpen(false)}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary px-4 py-2"
+                onClick={logout}
+              >
+                Ya, Keluar
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

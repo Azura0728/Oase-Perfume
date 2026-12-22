@@ -253,28 +253,5 @@
       "50ml": 80000,
       "80ml": 100000
     }
-  },
-  {
-    "id": "tes",
-    "name": "tes",
-    "category": "Floral",
-    "character": "buat kamu yang ceria dan penuh energi.",
-    "notes": {
-      "top": [],
-      "middle": [],
-      "base": []
-    },
-    "price": 60000,
-    "sizes": [
-      "30ml",
-      "50ml"
-    ],
-    "image": "/images/products/placeholder.jpg",
-    "bestseller": false,
-    "sizePrices": {
-      "30ml": 60000,
-      "50ml": 60000
-    },
-    "shopeeUrl": ""
   }
 ]

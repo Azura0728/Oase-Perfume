@@ -1,8 +1,11 @@
 import { Link } from "react-router-dom";
+import { useSiteSettings, buildWaLink } from "../context/SiteSettingsContext.jsx";
 
 const linkClass = "block py-1 text-sm opacity-90 hover:opacity-100 hover:text-accent";
 
 function Footer() {
+  const { contact } = useSiteSettings();
+
   return (
     <footer className="mt-10 border-t border-neutral-800 bg-dark pt-12 pb-20 text-white sm:pb-6">
       <div className="container grid grid-cols-1 gap-6 md:grid-cols-[2fr_1fr_1fr] md:gap-8">
@@ -13,7 +16,7 @@ function Footer() {
             karakter dan gaya hidupmu.
           </p>
           <p className="mt-3 max-w-[340px] text-xs opacity-70">
-            Senin: 08.30 - 21.00 WIB · Sel-Min: 08.00 - 21.00 WIB
+            {contact.hoursMonday} · {contact.hoursOtherDays}
           </p>
         </div>
 
@@ -34,7 +37,7 @@ function Footer() {
         <div>
           <p className="mb-3 text-[13px] uppercase tracking-wide opacity-60">Kontak</p>
           <a
-            href="https://wa.me/628995311081"
+            href={buildWaLink(contact.whatsappNumber)}
             target="_blank"
             rel="noopener noreferrer"
             className={linkClass}
@@ -42,15 +45,15 @@ function Footer() {
             WhatsApp
           </a>
           <a
-            href="https://www.instagram.com/oase_parfume?utm_source=qr&igsh=dmcybW1ocXN6Ymhq"
+            href={contact.instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
             className={linkClass}
           >
-            Instagram
+            {contact.instagramHandle}
           </a>
-          <a href="mailto:oaseparfum24@gmail.com" className={linkClass}>
-            oaseparfum24@gmail.com
+          <a href={`mailto:${contact.email}`} className={linkClass}>
+            {contact.email}
           </a>
         </div>
       </div>
